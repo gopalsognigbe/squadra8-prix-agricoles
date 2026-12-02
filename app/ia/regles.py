@@ -9,7 +9,6 @@ import difflib
 import re
 import unicodedata
 
-
 PRODUITS = {
     "mais": ("mais", "maïs"),
     "soja": ("soja", "soy"),
@@ -148,18 +147,52 @@ VILLE_DU_MARCHE = {
 }
 VARIANTES_MARCHES = {
     "bohicon": (
-        "bohicon", "bohikon", "boicon", "boikon", "gbohicon", "bohicone",
-        "abohicon", "aboicon", "abouicon", "abouicons",
+        "bohicon",
+        "bohikon",
+        "boicon",
+        "boikon",
+        "gbohicon",
+        "bohicone",
+        "abohicon",
+        "aboicon",
+        "abouicon",
+        "abouicons",
     ),
     "abomey": (
-        "abomey", "abome", "abomei", "abomay", "agbome", "agbomey",
-        "houndjro", "houndjoro", "hounjro", "houndjro abomey", "hundjro", "houndro",
-        "hondjro", "oundjro", "rondjro", "rondjort",
+        "abomey",
+        "abome",
+        "abomei",
+        "abomay",
+        "agbome",
+        "agbomey",
+        "houndjro",
+        "houndjoro",
+        "hounjro",
+        "houndjro abomey",
+        "hundjro",
+        "houndro",
+        "hondjro",
+        "oundjro",
+        "rondjro",
+        "rondjort",
     ),
     "cove": (
-        "cove", "kove", "covet", "kovet", "coveh", "covey", "acove", "akove",
-        "azogotchebou", "azogotchebu", "azogochebou", "azongotchebou", "azogotcheboue",
-        "azogo", "azogotche", "azogotebou",
+        "cove",
+        "kove",
+        "covet",
+        "kovet",
+        "coveh",
+        "covey",
+        "acove",
+        "akove",
+        "azogotchebou",
+        "azogotchebu",
+        "azogochebou",
+        "azongotchebou",
+        "azogotcheboue",
+        "azogo",
+        "azogotche",
+        "azogotebou",
     ),
 }
 
@@ -181,7 +214,9 @@ def resoudre_ville_marche(valeur: str | None) -> str | None:
             trouves.add(code)
     if not trouves:
         # Mots longs mal transcrits (houndjoro, azogotcheboux…) : proximité.
-        longues = {v: c for c, vs in VARIANTES_MARCHES.items() for v in vs if len(v) >= 6}
+        longues = {
+            v: c for c, vs in VARIANTES_MARCHES.items() for v in vs if len(v) >= 6
+        }
         for mot in n.split():
             if len(mot) >= 6:
                 proche = difflib.get_close_matches(mot, list(longues), n=1, cutoff=0.8)
@@ -208,14 +243,43 @@ def trouver_variete(texte: str, famille: str | None) -> str | None:
 
 # ---------- montants en chiffres ou en lettres ----------
 _UNITES = {
-    "zero": 0, "un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5,
-    "six": 6, "sept": 7, "huit": 8, "neuf": 9, "dix": 10, "onze": 11, "douze": 12,
-    "treize": 13, "quatorze": 14, "quinze": 15, "seize": 16, "vingt": 20,
-    "vingts": 20, "trente": 30, "quarante": 40, "cinquante": 50, "soixante": 60,
-    "septante": 70, "huitante": 80, "octante": 80, "nonante": 90,
+    "zero": 0,
+    "un": 1,
+    "une": 1,
+    "deux": 2,
+    "trois": 3,
+    "quatre": 4,
+    "cinq": 5,
+    "six": 6,
+    "sept": 7,
+    "huit": 8,
+    "neuf": 9,
+    "dix": 10,
+    "onze": 11,
+    "douze": 12,
+    "treize": 13,
+    "quatorze": 14,
+    "quinze": 15,
+    "seize": 16,
+    "vingt": 20,
+    "vingts": 20,
+    "trente": 30,
+    "quarante": 40,
+    "cinquante": 50,
+    "soixante": 60,
+    "septante": 70,
+    "huitante": 80,
+    "octante": 80,
+    "nonante": 90,
 }
-_MULTIPLICATEURS = {"cent": 100, "cents": 100, "mille": 1000, "milles": 1000,
-                    "million": 1_000_000, "millions": 1_000_000}
+_MULTIPLICATEURS = {
+    "cent": 100,
+    "cents": 100,
+    "mille": 1000,
+    "milles": 1000,
+    "million": 1_000_000,
+    "millions": 1_000_000,
+}
 _POIDS = {"kg", "kilo", "kilos", "kilogramme", "kilogrammes"}
 MONTANT_MIN = 10  # « deux sacs », « un acheteur » ne sont pas des montants
 
@@ -262,7 +326,12 @@ def groupes_nombres(texte: str) -> list[tuple[int, str]]:
         suite: list[str] = []
         while j < len(mots) and (
             _est_nombre(mots[j])
-            or (mots[j] == "et" and suite and j + 1 < len(mots) and _est_nombre(mots[j + 1]))
+            or (
+                mots[j] == "et"
+                and suite
+                and j + 1 < len(mots)
+                and _est_nombre(mots[j + 1])
+            )
         ):
             if mots[j] != "et":
                 suite.append(mots[j])
@@ -279,7 +348,8 @@ def montant_en_francs(texte: str) -> int | None:
     Les poids (« 100 kilos ») sont ignorés. Plusieurs montants différents → None.
     """
     montants = {
-        v for v, suivant in groupes_nombres(texte)
+        v
+        for v, suivant in groupes_nombres(texte)
         if suivant not in _POIDS and v >= MONTANT_MIN
     }
     return montants.pop() if len(montants) == 1 else None

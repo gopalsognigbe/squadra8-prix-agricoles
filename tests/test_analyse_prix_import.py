@@ -1,4 +1,5 @@
 """Intégration du moteur d'anomalies dans le flux d'import FPMA."""
+
 from datetime import date
 from decimal import Decimal
 
@@ -14,23 +15,37 @@ def _setup():
     Base.metadata.create_all(engine)
     session = Session(engine)
     produit = Produit(code="mais", nom="Maïs", nom_fpma="Maïs Blanc", touche=1)
-    marche = Marche(code="bohicon", nom="Bohicon", commune="Bohicon", nom_fpma="Bohicon")
+    marche = Marche(
+        code="bohicon", nom="Bohicon", commune="Bohicon", nom_fpma="Bohicon"
+    )
     source = Source(code="historique", nom="Historique")
     session.add_all([produit, marche, source])
     session.flush()
-    session.add(Prix(
-        produit_id=produit.id, marche_id=marche.id, prix_fcfa=Decimal("200"),
-        unite="kg", type_prix="detail", date_releve=date(2026, 10, 10),
-        source_id=source.id, statut="valide",
-    ))
+    session.add(
+        Prix(
+            produit_id=produit.id,
+            marche_id=marche.id,
+            prix_fcfa=Decimal("200"),
+            unite="kg",
+            type_prix="detail",
+            date_releve=date(2026, 10, 10),
+            source_id=source.id,
+            statut="valide",
+        )
+    )
     session.commit()
     return engine, session
 
 
 def _line(price: str, day: str = "2026-10-15"):
     return {
-        "produit": "Maïs Blanc", "marche": "Bohicon", "date": day,
-        "prix": price, "type": "Retail", "unite": "KG", "devise": "XOF",
+        "produit": "Maïs Blanc",
+        "marche": "Bohicon",
+        "date": day,
+        "prix": price,
+        "type": "Retail",
+        "unite": "KG",
+        "devise": "XOF",
     }
 
 
@@ -66,15 +81,24 @@ def test_historique_autre_unite_non_utilise():
     Base.metadata.create_all(engine)
     with Session(engine) as session:
         produit = Produit(code="mais", nom="Maïs", nom_fpma="Maïs Blanc", touche=1)
-        marche = Marche(code="bohicon", nom="Bohicon", commune="Bohicon", nom_fpma="Bohicon")
+        marche = Marche(
+            code="bohicon", nom="Bohicon", commune="Bohicon", nom_fpma="Bohicon"
+        )
         source = Source(code="historique", nom="Historique")
         session.add_all([produit, marche, source])
         session.flush()
-        session.add(Prix(
-            produit_id=produit.id, marche_id=marche.id, prix_fcfa=Decimal("20000"),
-            unite="sac_100kg", type_prix="detail", date_releve=date(2026, 10, 10),
-            source_id=source.id, statut="valide",
-        ))
+        session.add(
+            Prix(
+                produit_id=produit.id,
+                marche_id=marche.id,
+                prix_fcfa=Decimal("20000"),
+                unite="sac_100kg",
+                type_prix="detail",
+                date_releve=date(2026, 10, 10),
+                source_id=source.id,
+                statut="valide",
+            )
+        )
         session.commit()
         importer_lignes(session, [_line("200")])
         row = session.scalars(select(Prix).where(Prix.statut == "en_attente")).one()

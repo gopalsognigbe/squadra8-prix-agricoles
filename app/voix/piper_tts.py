@@ -3,6 +3,7 @@
 Tous les fichiers audio (phrases fixes et phrases dynamiques) vont dans un seul
 dossier, voix/clips, qui sera servi sous /audio par l'application.
 """
+
 import hashlib
 import os
 import threading
@@ -22,14 +23,20 @@ def _chemin(variable, defaut):
 
 class PiperTTS:
     def __init__(self, dossier_voix=None, nom_voix=None, dossier_clips=None):
-        self.dossier_voix = Path(dossier_voix) if dossier_voix else _chemin(
-            "PIPER_VOIX_DIR", RACINE / "models" / "piper")
+        self.dossier_voix = (
+            Path(dossier_voix)
+            if dossier_voix
+            else _chemin("PIPER_VOIX_DIR", RACINE / "models" / "piper")
+        )
         self.nom_voix = nom_voix or os.getenv("PIPER_VOIX", "fr_FR-siwis-medium")
         # Vitesse de parole : plus la valeur est grande, plus la voix est lente.
         # 1.0 = vitesse d'origine ; 1.25 = environ 20 % plus lent.
         self.longueur = float(os.getenv("PIPER_LONGUEUR", "1.25"))
-        self.dossier_clips = Path(dossier_clips) if dossier_clips else _chemin(
-            "VOIX_CLIPS_DIR", RACINE / "voix" / "clips")
+        self.dossier_clips = (
+            Path(dossier_clips)
+            if dossier_clips
+            else _chemin("VOIX_CLIPS_DIR", RACINE / "voix" / "clips")
+        )
         self._voix = None
         self._verrou = threading.Lock()
 
@@ -39,11 +46,13 @@ class PiperTTS:
             from piper import (
                 PiperVoice,  # import tardif : les tests n'en ont pas besoin
             )
+
             modele = self.dossier_voix / f"{self.nom_voix}.onnx"
             if not modele.exists():
                 raise FileNotFoundError(
                     f"Voix Piper introuvable : {modele}. "
-                    "Télécharger : python -m piper.download_voices " + self.nom_voix)
+                    "Télécharger : python -m piper.download_voices " + self.nom_voix
+                )
             self._voix = PiperVoice.load(str(modele))
 
     def synthetiser_vers(self, texte, chemin):
@@ -57,15 +66,42 @@ class PiperTTS:
                 self._voix.synthesize_wav(texte, wav, syn_config=self._config())
             os.replace(tmp, chemin)
 
+    def synthetiser_np(self, texte: str):
+        """Renvoie (numpy float32 mono, sampling_rate) via Piper."""
+        import io
+        import numpy as np
+
+        buf = io.BytesIO()
+        with self._verrou:
+            self._charger()
+            with wave.open(buf, "wb") as wav:
+                self._voix.synthesize_wav(texte, wav, syn_config=self._config())
+        buf.seek(0)
+        with wave.open(buf, "rb") as wav:
+            rate = wav.getframerate()
+            n = wav.getnframes()
+            brut = wav.readframes(n)
+            largeur = wav.getsampwidth()
+            canaux = wav.getnchannels()
+        if largeur == 2:
+            data = np.frombuffer(brut, dtype=np.int16).astype(np.float32) / 32768.0
+        else:
+            data = np.frombuffer(brut, dtype=np.uint8).astype(np.float32) / 128.0 - 1.0
+        if canaux > 1:
+            data = data.reshape(-1, canaux).mean(axis=1)
+        return data, int(rate)
+
     def _config(self):
         from piper import SynthesisConfig
+
         return SynthesisConfig(length_scale=self.longueur)
 
     # ---------- cache ----------
     def empreinte(self, texte):
         """Change si le texte, la voix ou la vitesse changent (clips alors refaits)."""
         brut = f"{self.nom_voix}|{self.longueur}|{texte}".encode()
-        return hashlib.sha1(brut).hexdigest()[:16]
+        # Nom de fichier cache, pas un usage de sécurité.
+        return hashlib.sha1(brut, usedforsecurity=False).hexdigest()[:16]
 
     def fichier_dynamique(self, texte):
         """Fichier audio d'une phrase calculée ; synthétisé une seule fois."""

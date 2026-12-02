@@ -1,0 +1,21 @@
+id;francais;proposition_machine;fon_valide;remarque
+A10;Prix agricoles du Zou. Tapez votre produit, ou 9 pour parler.;;;fon_manquant — dit en français
+AV10;Source : système public des marchés.;;;fon_manquant — dit en français
+O10;Prix de l'acheteur pour un sac de 100 kilos, puis dièse.;;;fon_manquant — dit en français
+C10;Votre commune ? Abomey 1, Agbangnizoun 2, Bohicon 3, Covè 4, Djidja 5, Ouinhi 6, Zagnanado 7, Za-Kpota 8, Zogbodomey 9, autre 0.;;;fon_manquant — dit en français
+R11;Détail par marché, 1. Autre offre, 2. Autre produit, 3. Réécouter, 4.;;;fon_manquant — dit en français
+X10;Après le bip, dites le produit et le marché.;;;fon_manquant — dit en français
+E10;Touche non valide.;;;fon_manquant — dit en français
+L10;Français, un. Fɔngbe, deux.;;;fon_manquant — dit en français
+PLUS_ELEVE;le plus élevé des N marchés;;;"ne pas inventer ; absent des gabarits fon"
+PROD_mais_blanc;Maïs blanc;Agbadé wěwé;;proposition machine sauf ayikún confirmé
+PROD_mais_jaune;Maïs jaune;Agbadé koklójónɔ;;proposition machine sauf ayikún confirmé
+PROD_soja;Soja;Soja;;proposition machine sauf ayikún confirmé
+PROD_haricot_blanc;Haricot blanc;Ayikún wěwé;;proposition machine sauf ayikún confirmé
+PROD_haricot_rouge;Haricot rouge;Ayikún vɔvɔ;;proposition machine sauf ayikún confirmé
+PROD_haricot_noir;Haricot noir;Ayikún wiwi;;proposition machine sauf ayikún confirmé
+PROD_mais;Maïs blanc;Agbadé wěwé;;proposition machine sauf ayikún confirmé
+PROD_haricot;Haricot blanc;Ayikún wěwé;;proposition machine sauf ayikún confirmé
+MARCHE_Bohicon;Bohicon;bɔ yí kɔn;;graphie voix seulement
+MARCHE_Houndjro (Abomey);Houndjro (Abomey);Houndjro;;graphie voix seulement
+MARCHE_Azogotchébou (Covè);Azogotchébou (Covè);a zo go cé bu;;graphie voix seulement

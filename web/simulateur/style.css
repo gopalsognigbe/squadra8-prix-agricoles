@@ -87,6 +87,12 @@ body {
   border-bottom: 1px solid rgba(15,36,20,.25);
 }
 .statut { font-weight: 700; }
+.langue-bandeau {
+  margin-left: auto;
+  margin-right: 0.35rem;
+  font-size: 0.7rem;
+  opacity: 0.9;
+}
 .vue { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .cache { display: none !important; }
 .consigne { margin: .15rem 0 .5rem; line-height: 1.35; font-size: .85rem; }

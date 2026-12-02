@@ -115,7 +115,9 @@ def test_dry_run_annule_toute_insertion() -> None:
 
         assert resume["importees"] == 1
         assert session.scalar(select(Prix.id)) is None
-        assert session.scalar(select(Source.id).where(Source.code == "FAO_FPMA")) is None
+        assert (
+            session.scalar(select(Source.id).where(Source.code == "FAO_FPMA")) is None
+        )
     engine.dispose()
 
 

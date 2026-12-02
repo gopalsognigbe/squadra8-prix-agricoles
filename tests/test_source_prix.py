@@ -161,7 +161,9 @@ def test_cache_recharge_si_fichier_change(tmp_path: Path) -> None:
 
     ecrire("100.00", "2026-10-01")
     source = SourceFaoCsv(chemin)
-    assert source.dernier_prix("Maïs Blanc", "Bohicon")["prix_kg"] == pytest.approx(100.0)
+    assert source.dernier_prix("Maïs Blanc", "Bohicon")["prix_kg"] == pytest.approx(
+        100.0
+    )
 
     time.sleep(0.05)  # mtime distinct
     ecrire("150.00", "2026-10-02")

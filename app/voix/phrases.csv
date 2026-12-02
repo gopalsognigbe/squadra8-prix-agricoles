@@ -1,12 +1,11 @@
 ﻿identifiant;texte;clip_ok
 A01;Bonjour. Ici le service des prix agricoles. Nos prix viennent du système public d'information sur les marchés et sont vérifiés par une personne.;
 P00;Pour le maïs, tapez 1. Pour le soja, tapez 2. Pour le haricot, tapez 3.;
-M01;Pour les prix sur 3 marchés, tapez 1.;
+M01;Pour les prix sur 3 marchés, Bohicon, Houndjro (Abomey) et Azogotchébou (Covè), tapez 1.;
 M02;Pour juger l'offre d'un acheteur, tapez 2.;
 M03;Pour poser votre question à voix haute, tapez 3.;
 M03B;Pour poser votre question à voix haute, tapez 3 : bientôt disponible.;
 M04;Pour réécouter, tapez 4.;
-R01;Pour une autre information, tapez 1, 2 ou 3. Pour réécouter, tapez 4.;
 V05;Cette fonction arrive bientôt.;
 AV01;Ce prix est un repère, pas une garantie.;
 AV02;Source : le système public d'information sur les marchés du Bénin.;
@@ -25,4 +24,18 @@ V02;Pour le haricot blanc, tapez 1. Pour le haricot noir, tapez 2. Pour le haric
 O03;Je n'ai pas bien compris le montant.;
 O04;Si c'est un sac de 100 kilos, tapez 1. Sinon, tapez 2.;
 D02;Il n'y a pas de prix récent pour ce produit sur ce marché.;
+C01;Pour compter le transport, d'où partez-vous ? Abomey, tapez 1. Agbangnizoun, tapez 2. Bohicon, tapez 3. Covè, tapez 4. Djidja, tapez 5. Ouinhi, tapez 6. Zagnanado, tapez 7. Za-Kpota, tapez 8. Zogbodomey, tapez 9. Autre commune, tapez 0.;
 O05;Si c'est le prix d'un kilo, tapez 1. Si c'est le prix d'un sac de 100 kilos, tapez 2. Pour un autre sac, tapez 3.;
+A10;Prix agricoles du Zou. Tapez votre produit, ou 9 pour parler.;
+P10;Maïs blanc, 1. Maïs jaune, 2. Soja, 3. Haricot blanc, 4. Haricot rouge, 5. Haricot noir, 6.;
+AV10;Source : système public des marchés.;
+R10;Autres marchés, 1. Juger une offre, 2. Autre produit, 3. Réécouter, 4.;
+R10B;Juger une offre, 2. Autre produit, 3. Réécouter, 4.;
+O10;Prix de l'acheteur pour un sac de 100 kilos, puis dièse.;
+C10;Votre commune ? Abomey 1, Agbangnizoun 2, Bohicon 3, Covè 4, Djidja 5, Ouinhi 6, Zagnanado 7, Za-Kpota 8, Zogbodomey 9, autre 0.;
+R11;Détail par marché, 1. Autre offre, 2. Autre produit, 3. Réécouter, 4.;
+X10;Après le bip, dites le produit et le marché.;
+V10;Blanc, 1. Jaune, 2.;
+V20;Blanc, 1. Rouge, 2. Noir, 3.;
+XR1;Je n'ai pas compris. Dites seulement le produit.;
+E10;Touche non valide.;

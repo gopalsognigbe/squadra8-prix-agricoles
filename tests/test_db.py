@@ -13,8 +13,16 @@ SEEDS_REPO = Path(__file__).resolve().parents[1] / "data" / "seeds"
 
 def test_metadata_declare_les_dix_tables() -> None:
     assert set(Base.metadata.tables) == {
-        "produit", "marche", "source", "utilisateur", "prix",
-        "appel", "interaction", "demande_rappel", "liste_noire", "journal",
+        "produit",
+        "marche",
+        "source",
+        "utilisateur",
+        "prix",
+        "appel",
+        "interaction",
+        "demande_rappel",
+        "liste_noire",
+        "journal",
     }
 
 
@@ -48,7 +56,9 @@ def test_chargement_csv_est_rejouable_et_ne_cree_pas_de_doublons(tmp_path) -> No
         assert first == {"produits": 1, "marches": 1}
         assert second == {"produits": 0, "marches": 0}
         assert session.scalar(select(Produit).where(Produit.code == "mais")) is not None
-        assert session.scalar(select(Marche).where(Marche.code == "bohicon")) is not None
+        assert (
+            session.scalar(select(Marche).where(Marche.code == "bohicon")) is not None
+        )
 
     engine.dispose()
 
@@ -81,7 +91,9 @@ def test_seed_reel_mvp_six_produits_trois_marches() -> None:
             ("haricot_noir", "Haricot noir", "Haricot noir", 5),
             ("haricot_rouge", "Haricot rouge", "Haricot rouge", 6),
         ]
-        assert [(p.code, p.nom, p.nom_fpma, p.touche) for p in produits] == attendus_produits
+        assert [
+            (p.code, p.nom, p.nom_fpma, p.touche) for p in produits
+        ] == attendus_produits
         assert len({p.touche for p in produits}) == 6
 
         attendus_marches = [

@@ -55,6 +55,17 @@ python -m app.voix.dire "Maïs blanc à Bohicon : cent trente-sept francs."
 
 Les clips et le modèle **ne vont pas dans Git** (`models/`, `voix/clips/` sont ignorés). Il faut les régénérer sur la machine qui fera la démo, après chaque changement de phrase. Sur macOS, `dire` affiche le chemin du `.wav` : on peut l'écouter avec `afplay` sur ce chemin.
 
+## Tester sans clé (évaluateurs Isheero)
+
+Aucune clé n'est nécessaire pour vérifier le projet.
+
+- **Tests :** `pytest` passe sans aucune clé ni réseau (346 tests, dont quelques-uns sautés si les modèles de voix ne sont pas installés). La CI Quality Guard n'a d'ailleurs aucune clé.
+- **Touches 1 et 2 (prix, offre, transport) :** aucune IA. Les prix viennent des relevés FAO, le transport du tableau `data/transport/couts_transport.csv`, et les calculs et les alertes sur les prix sont des règles chiffrées. Les prix FAO sont téléchargés au démarrage (`MAJ_FAO_AU_DEMARRAGE=true`, la valeur par défaut, Internet nécessaire) dans `data/raw/prix_fao.csv`, qui n'est pas dans Git : sans ce téléchargement, le service répond qu'il n'y a pas de prix récent.
+- **Touche 3 (question à voix haute) :** elle est coupée par défaut. Pour l'activer, mettre `QUESTION_VOIX_ACTIVE=true` dans `.env`. Sans clé, elle marche en mode dégradé : la voix est transcrite par Whisper local (faster-whisper), puis la question est comprise par des règles à mots-clés. Whisper local s'installe avec `pip install -r requirements-voix.txt` et télécharge son modèle (`WHISPER_MODELE=base`) au premier usage ; sans lui, la voix n'est pas transcrite et le service dit qu'il n'a pas compris.
+- **IA complète (Groq) :** créer une clé gratuite sur https://console.groq.com/keys, copier `.env.example` vers `.env`, puis coller la clé après `OPENAI_API_KEY=`. Groq sert alors à la transcription et à la compréhension, et les replis ci-dessus restent en secours.
+
+⚠️ Ne jamais commettre le fichier `.env` : il contient les secrets et il est ignoré par Git.
+
 ## Comment on travaille sur le code
 
 - La branche **main** est protégée : personne n'écrit dessus directement. C'est la version principale, celle qui doit toujours marcher.
@@ -76,11 +87,26 @@ Les clips et le modèle **ne vont pas dans Git** (`models/`, `voix/clips/` sont 
 | `tests/` | chacun | Un fichier de test par module |
 | `docs/` | Gopal | Documents du projet (DAT, plan, architecture, notes de démo) |
 
+## Langues
+
+Menu d'accueil configurable via `LANGUES_ACTIVES` (défaut `fr,fon,yo`). Retirer `yo` pour ne plus proposer le yoruba.
+
+| Langue | TTS | ASR | Licence / notes |
+|---|---|---|---|
+| Français | Piper `fr_FR-siwis-medium` | Groq Whisper ou faster-whisper local | — |
+| Fɔngbe | `facebook/mms-tts-fon` (CC-BY-NC) | `finanfa-tech/finanfa-fon-asr-v6` (faster-whisper) | Textes fiche : propositions machine à faire relire |
+| Yorùbá | `facebook/mms-tts-yor` (CC-BY-NC) | Groq Whisper `language=yo` (défaut) ou `CLEAR-Global/w2v-bert-2.0-yoruba_naijavoices_500h` (`YO_ASR=local`) | **Textes yoruba et fon à faire relire par un locuteur** — aucun n'est présenté comme validé |
+
+Prix, nombres, dates, « francs », « cent kilos » : toujours en français. Noms de marchés : graphies officielles à l'écran. Jamais « prix du jour ».
+
+Installation des modèles lourds : `pip install -r requirements-voix.txt` (hors CI). Traduction provisoire NLLB : `python scripts/traduire_provisoire.py --langue yo` (hors ligne).
+
 ## Liens
 
 - Plan de réalisation : [docs/Plan_realisation_Squadra8.docx](docs/Plan_realisation_Squadra8.docx)
 - Document d'architecture technique (DAT) : [docs/DAT_v3_Squadra8.docx](docs/DAT_v3_Squadra8.docx)
 - Schéma d'architecture : [docs/architecture.mmd](docs/architecture.mmd)
 - Notes pour la démo : [docs/demo.md](docs/demo.md)
+- Démo temporaire Hugging Face Spaces : [docs/deploiement_hf_spaces.md](docs/deploiement_hf_spaces.md)
 
 Licence : MIT (fichier `LICENSE` déjà présent dans le dépôt GitHub).

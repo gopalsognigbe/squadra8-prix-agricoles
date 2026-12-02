@@ -77,7 +77,7 @@ class FakeJournal:
         self.lignes.append((appel_id, etape, entree))
 
 
-def _question_en_panne(valeur: str) -> dict:
+def _question_en_panne(valeur: str, langue: str = "fr") -> dict:
     return {"erreur": "ia"}
 
 
@@ -90,13 +90,17 @@ def services_fakes(*, sans_prix: bool = False, journal=None, question=None) -> S
     def prix(produit: str) -> list[dict]:
         return _liste(produit)
 
-    def offre(produit: str, montant_sac: float, marche: str | None = None) -> dict | None:
+    def offre(
+        produit: str, montant_sac: float, marche: str | None = None
+    ) -> dict | None:
         liste = _liste(produit)
         if not liste:
             return None
         # Même règle que services_reels : les 3 marchés, marché dit en premier.
         offre_kg = float(montant_sac) / 100.0
-        marches = comparer_offre_marches(offre_kg, liste, ORDRE_MARCHES, marche_dit=marche)
+        marches = comparer_offre_marches(
+            offre_kg, liste, ORDRE_MARCHES, marche_dit=marche
+        )
         ref = next(c for c in marches if c["reference_kg"] is not None)
         return {
             "offre_kg": offre_kg,
@@ -107,6 +111,8 @@ def services_fakes(*, sans_prix: bool = False, journal=None, question=None) -> S
             "ecart_pct": ref["ecart_pct"],
             "verdict": ref["verdict"],
             "marches": marches,
+            # Marché dit à la touche 3 (détaillé en premier), sinon None.
+            "marche_dit": marche,
         }
 
     kw = {"question": question or _question_en_panne}

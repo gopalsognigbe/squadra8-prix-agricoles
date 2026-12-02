@@ -7,9 +7,9 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    CHAR,
     Boolean,
     CheckConstraint,
-    CHAR,
     Date,
     DateTime,
     Float,

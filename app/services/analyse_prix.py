@@ -1,4 +1,5 @@
 """Analyse et annotation des prix proposés avant validation humaine."""
+
 from __future__ import annotations
 
 from sqlalchemy import select
@@ -14,8 +15,14 @@ def analyser_et_marquer_prix(session: Session, row: Prix) -> dict:
     marche = session.get(Marche, row.marche_id)
     if produit is None or marche is None:
         row.score_anomalie = None
-        row.motif_anomalie = "Référentiel produit ou marché introuvable : vérification humaine requise."
-        return {"statut": "a_verifier", "raisons": ["REFERENTIEL_MANQUANT"], "motif": row.motif_anomalie}
+        row.motif_anomalie = (
+            "Référentiel produit ou marché introuvable : vérification humaine requise."
+        )
+        return {
+            "statut": "a_verifier",
+            "raisons": ["REFERENTIEL_MANQUANT"],
+            "motif": row.motif_anomalie,
+        }
 
     base = (
         select(Prix, Marche.nom)

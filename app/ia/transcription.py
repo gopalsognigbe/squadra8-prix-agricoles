@@ -73,19 +73,26 @@ def _controler(duree: float) -> None:
 RESERVE_APRES_GROQ_S = 2.0
 
 
-def _groq(chemin: str | Path, timeout: float | None = None) -> tuple[str, float]:
+def _groq(
+    chemin: str | Path,
+    timeout: float | None = None,
+    language: str = "fr",
+) -> tuple[str, float]:
     settings = get_settings()
+    data = {
+        "model": settings.groq_modele,
+        "language": language or "fr",
+        "temperature": "0",
+        "response_format": "verbose_json",
+    }
+    # Indice FR seulement pour le français (évite de biaiser le yoruba).
+    if (language or "fr") == "fr":
+        data["prompt"] = INDICE
     with open(chemin, "rb") as f:
         r = httpx.post(
             GROQ_URL,
             headers={"Authorization": f"Bearer {_cle_groq()}"},
-            data={
-                "model": settings.groq_modele,
-                "language": "fr",
-                "temperature": "0",
-                "response_format": "verbose_json",
-                "prompt": INDICE,
-            },
+            data=data,
             files={"file": (Path(chemin).name, f)},
             timeout=float(timeout if timeout is not None else settings.groq_timeout_s),
         )

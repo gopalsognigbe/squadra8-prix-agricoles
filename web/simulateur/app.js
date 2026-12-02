@@ -189,6 +189,12 @@ async function direPhrases(phrases, elements) {
       await attendre(400);
     }
     el.classList.remove("en-cours");
+    // Silence demandé par le serveur après la phrase (300 ms entre deux phrases,
+    // 1 s avant le menu). Rien après la dernière phrase du tour.
+    const pause = Number.isFinite(p.pause_ms) ? p.pause_ms : 0;
+    if (etat.son && pause > 0 && i < phrases.length - 1 && jeton === etat.jeton) {
+      await attendre(pause);
+    }
   }
   return jeton === etat.jeton;
 }
@@ -201,8 +207,18 @@ const NOMS_ATTENTE = {
   fin: "rien : l'appel est terminé",
 };
 
+const NOMS_LANGUE = { fr: "Français", fon: "Fɔngbe", yo: "Yorùbá" };
+
+function majLangueBandeau(tour) {
+  const el = $("langue-bandeau");
+  if (!el) return;
+  const code = tour && tour.langue;
+  el.textContent = code && NOMS_LANGUE[code] ? NOMS_LANGUE[code] : "";
+}
+
 async function afficherTour(tour) {
   etat.tour = tour;
+  majLangueBandeau(tour);
   const elements = tour.phrases.map((p) => {
     const source = p.audio_source === "clip" || (p.audio && !p.audio_source) ? "clip enregistré" : "lu par le navigateur";
     etat.compteurs[p.audio ? "clip" : "navigateur"]++;
@@ -392,7 +408,7 @@ function echec(e) {
   erreur(e.message);
 }
 
-/* ---------- micro : question à voix haute (touche 3) ---------- */
+/* ---------- micro : question à voix haute (touche 9) ---------- */
 function micPossible() {
   return window.isSecureContext && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && "MediaRecorder" in window;
 }

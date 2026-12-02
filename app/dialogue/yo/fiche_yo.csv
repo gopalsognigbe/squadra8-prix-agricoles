@@ -1,0 +1,33 @@
+id;francais;proposition_machine;yo_valide;remarque
+A10;Prix agricoles du Zou. Tapez votre produit, ou 9 pour parler.;Owó àgbẹ̀ tí wọ́n fi ń ṣòfò.;;machine NLLB, non validé
+P10;Maïs blanc, 1. Maïs jaune, 2. Soja, 3. Haricot blanc, 4. Haricot rouge, 5. Haricot noir, 6.;Apá àgbàdo funfun, apá àgbàdo aláwọ̀ funfun, apá àgbàdo aláwọ̀ funfun, apá àgbàdo soja, apá àgbàdo funfun, apá àgbàdo pupa, apá àgbàdo dúdú, apá mẹ́fà.;;machine NLLB, non validé
+AV10;Source : système public des marchés.;Oríṣun àwòrán, Àṣà Oòduà.;;machine NLLB, non validé
+R10;Autres marchés, 1. Juger une offre, 2. Autre produit, 3. Réécouter, 4.;Àwọn ìsọfúnni mìíràn: 1. Ṣíṣe ìdájọ́ lórí ìsọfúnni kan, 2. Àwọn ìsọfúnni mìíràn, 3. Àwọn ìsọfúnni mìíràn, 4.;;machine NLLB, non validé
+R10B;Juger une offre, 2. Autre produit, 3. Réécouter, 4.;Ṣíṣe ìdájọ́ lórí ohun tí ẹnì kan fẹ́ ṣe, 2. Ṣíṣe ohun tí ẹnì kan fẹ́ ṣe, 3. Ṣíṣe ohun tí ẹnì kan fẹ́ ṣe, 4.;;machine NLLB, non validé
+O10;Prix de l'acheteur pour un sac de 100 kilos, puis dièse.;Owó tí oníbàárà máa ń san fún àpò tó wúwo tó ọgọ́rùn-ún kìlógíráàmù.;;machine NLLB, non validé
+C10;Votre commune ? Abomey 1, Agbangnizoun 2, Bohicon 3, Covè 4, Djidja 5, Ouinhi 6, Zagnanado 7, Za-Kpota 8, Zogbodomey 9, autre 0.;Abomey 1, Agbangnizoun 2, Bohicon 3, Covè 4, Djidja 5, Ouinhi 6, Zagnanado 7, Za-Kpota 8, Zogbodomey 9, miiran 0.;;machine NLLB, non validé
+R11;Détail par marché, 1. Autre offre, 2. Autre produit, 3. Réécouter, 4.;Àwọn ìsọfúnni nípa ọjà, 1. Àwọn ìsọfúnni mìíràn, 2. Àwọn ìsọfúnni mìíràn, 3. Àwọn ìsọfúnni mìíràn, 4.;;machine NLLB, non validé
+X10;Après le bip, dites le produit et le marché.;Lẹ́yìn tí wọ́n bá kọ orin náà, sọ bí wọ́n ṣe ń ṣe é àti bí wọ́n ṣe ń ṣe é.;;machine NLLB, non validé
+V10;Blanc, 1. Jaune, 2.;Funfun, ìkọ́kọ̀ọ́, aláwọ̀, méjì.;;machine NLLB, non validé
+V20;Blanc, 1. Rouge, 2. Noir, 3.;Funfun, 1, pupa, 2, dúdú, 3.;;machine NLLB, non validé
+XR1;Je n'ai pas compris. Dites seulement le produit.;Mi ò lóye ọ̀rọ̀ náà, sọ ohun tó wà nínú rẹ̀.;;machine NLLB, non validé
+E10;Touche non valide.;Ohun tí kò bọ́gbọ́n mu.;;machine NLLB, non validé
+S01;Je n'ai rien entendu.;Mi ò gbọ́ nǹkan kan.;;machine NLLB, non validé
+N01;Je n'ai pas compris.;Mi ò lóye ohun tó wà lọ́kàn mi.;;machine NLLB, non validé
+F01;Merci de votre appel. Au revoir.;O ṣeun fún ìpè yín.;;machine NLLB, non validé
+D01;Il n'y a pas de prix récent pour ce produit.;Ko si iye owo tuntun fun ọja yii.;;machine NLLB, non validé
+D02;Il n'y a pas de prix récent pour ce produit sur ce marché.;Ko si iye owo tuntun fun ọja yii lori ọja yii.;;machine NLLB, non validé
+O02;Ce montant n'est pas valide.;Iye yẹn kò tọ́.;;machine NLLB, non validé
+O03;Je n'ai pas bien compris le montant.;Mi ò mọ iye tó pọ̀ tó.;;machine NLLB, non validé
+X02;Votre question est trop longue. Posez-la en une phrase courte.;Ìbéèrè rẹ ga ju bó ṣe yẹ lọ, sọ ọ́ ní gbólóhùn ṣókí.;;machine NLLB, non validé
+A01;Bonjour. Ici le service des prix agricoles. Nos prix viennent du système public d'information sur les marchés et sont vérifiés par une personne.;Ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú, ẹ̀yin aráàlú!;;machine NLLB, non validé
+E01;Cette touche n'est pas valide.;Àmì yìí kò gún régé.;;machine NLLB, non validé
+V05;Cette fonction arrive bientôt.;Kò pẹ́ tí iṣẹ́ yìí á fi dé.;;machine NLLB, non validé
+O01;Tapez le prix proposé pour un sac de 100 kilos, puis dièse.;Kọ iye tí wọ́n sọ pé wọ́n máa san fún àpò tí iye rẹ̀ jẹ́ ọgọ́rùn-ún kìlógíráàmù, kó o sì fún wọn ní oúnjẹ.;;machine NLLB, non validé
+X01;Posez votre question après le bip.;Lẹ́yìn tí wọ́n bá ti kọ orin náà, ẹ béèrè ìbéèrè yín.;;machine NLLB, non validé
+X03;Je peux donner le prix du maïs, du soja ou du haricot, ou juger l'offre d'un acheteur.;Mo lè sọ iye tí àlìkámà, àlìkámà tàbí àwọn àlìkámà máa ná, tàbí kí n pinnu ohun tí oníbàárà kan máa ra.;;machine NLLB, non validé
+AV01;Ce prix est un repère, pas une garantie.;Owó tí wọ́n san yìí jẹ́ àmì kan, kì í ṣe ìdánilójú.;;machine NLLB, non validé
+AV02;Source : le système public d'information sur les marchés du Bénin.;Oríṣun àwòrán: ètò ìsọfúnni nípa ọjà lórílẹ̀-èdè Benin.;;machine NLLB, non validé
+CONCL_au-dessus;Cette offre est avantageuse pour vous.;Ìyẹn lè ṣe ẹ́ láǹfààní gan-an.;;machine NLLB, non validé
+CONCL_proche;Cette offre est correcte.;Ohun tí mo sọ yìí tọ́.;;machine NLLB, non validé
+CONCL_en dessous;Cette offre est trop basse.;Ó kéré gan-an.;;machine NLLB, non validé
