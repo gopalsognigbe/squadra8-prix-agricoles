@@ -252,3 +252,7 @@ voix/clips
 
 # Audios et résultats du test touche 3 (G8) — ne jamais committer
 data/test_touche3/
+
+# Dossier préparé pour Hugging Face Spaces (hors envoi GitHub)
+space_hf_a_envoyer/
+../space_hf_a_envoyer/

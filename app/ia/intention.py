@@ -251,7 +251,9 @@ def comprendre(texte: str, echeance: float | None = None) -> dict:
         try:
             return _dans_le_budget(_appeler_gemini, texte, echeance).model_dump()
         except _ERREURS_LLM as exc:
-            logger.warning("Gemini indisponible ou réponse invalide, repli sur règles : %s", exc)
+            logger.warning(
+                "Gemini indisponible ou réponse invalide, repli sur règles : %s", exc
+            )
     else:
         logger.warning("Pas de clé Gemini, repli sur règles")
 

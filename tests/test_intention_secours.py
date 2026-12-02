@@ -84,7 +84,9 @@ def test_groq_ko_gemini_ko_source_regles() -> None:
     with (
         patch("app.ia.intention.get_settings") as mock_settings,
         patch("app.ia.intention._appeler_groq", side_effect=RuntimeError("groq down")),
-        patch("app.ia.intention._appeler_gemini", side_effect=RuntimeError("gemini down")),
+        patch(
+            "app.ia.intention._appeler_gemini", side_effect=RuntimeError("gemini down")
+        ),
     ):
         mock_settings.return_value = SimpleNamespace(
             openai_api_key="gsk_test",

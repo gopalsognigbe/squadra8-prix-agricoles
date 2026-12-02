@@ -94,7 +94,10 @@ def test_deux_fois_mediane_voisins_regle_B() -> None:
 def test_hors_plage_historique_regle_C() -> None:
     # 8 points entre 180 et 220 ; bornes [180*0.85=153 ; 220*1.15=253]
     historique = [
-        {"date": date(2025, 1, 10) + timedelta(days=i * 20), "prix": 180.0 + (i % 5) * 10}
+        {
+            "date": date(2025, 1, 10) + timedelta(days=i * 20),
+            "prix": 180.0 + (i % 5) * 10,
+        }
         for i in range(8)
     ]
     r = analyser_prix(

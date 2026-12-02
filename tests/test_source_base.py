@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -14,7 +14,7 @@ from app.db.models import Base, Marche, Prix, Produit, Source
 from app.db.seed import charger_donnees, charger_sources_et_admin
 from app.db.session import get_engine, nouvelle_session, reinitialiser_moteur_pour_tests
 from app.services.calculs import arrondir_f
-from app.services.source_prix import SourceBase, get_source_prix
+from app.services.source_prix import SourceBase, date_reference, get_source_prix
 
 
 def _activer_source_base(database_url: str) -> SourceBase:
@@ -58,7 +58,7 @@ def test_source_base_filtre_statut_et_fraicheur(tmp_path: Path) -> None:
     marche = session.scalar(select(Marche).where(Marche.code == "bohicon"))
     source_row = session.scalar(select(Source).where(Source.code == "saisie"))
     assert produit and marche and source_row
-    aujourd_hui = date.today()
+    aujourd_hui = date_reference()
 
     session.add(
         Prix(
@@ -125,7 +125,7 @@ def test_source_base_arrondi_franc_pas_cinq(tmp_path: Path) -> None:
             prix_fcfa=Decimal("253.00"),
             unite="kg",
             type_prix="detail",
-            date_releve=date.today(),
+            date_releve=date_reference(),
             source_id=source_row.id,
             statut="valide",
         )

@@ -20,6 +20,7 @@ None : le moteur demande à l'appelant au lieu de deviner.
     marche    : "Bohicon" | "Houndjro (Abomey)" | "Azogotchébou (Covè)" | None
     montant   : int | None   (francs, tel que dit)
     unite     : "kg" | "100kg" | "sac" | None
+    commune   : commune de départ dite (« je suis à Zagnanado »), sinon None
 """
 
 from __future__ import annotations
@@ -38,6 +39,7 @@ from app.ia.regles import (
     trouver_variete,
 )
 from app.ia.transcription import AudioTropLong, transcrire
+from app.services.transport import trouver_commune
 
 logger = logging.getLogger(__name__)
 
@@ -54,18 +56,23 @@ def _resultat(erreur: str | None, texte: str = "", **autres) -> dict:
         "marche": None,
         "montant": None,
         "unite": None,
+        "commune": None,
     }
     base.update(autres)
     return base
 
 
-def analyser_question(valeur: str) -> dict:
+def analyser_question(valeur: str, langue: str = "fr") -> dict:
     """Transcrit puis comprend la question. Ne lève jamais d'exception."""
+    if (langue or "fr") == "fon":
+        return analyser_question_fon(valeur)
+    if (langue or "fr") == "yo":
+        return analyser_question_yo(valeur)
     valeur = (valeur or "").strip()
     # Un seul budget (IA_DELAI_MAX_S) pour transcription + intention : réponse < 6 s.
     echeance = nouvelle_echeance()
     if valeur.startswith(PREFIXE_TEXTE):
-        texte = valeur[len(PREFIXE_TEXTE):].strip()
+        texte = valeur[len(PREFIXE_TEXTE) :].strip()
     else:
         try:
             texte = transcrire(valeur, echeance=echeance)
@@ -88,6 +95,102 @@ def analyser_question(valeur: str) -> dict:
     return _fusionner(texte, compris)
 
 
+def analyser_question_fon(valeur: str) -> dict:
+    """Comprend une question en fon (mots-clés), sans Groq ni traduction."""
+    from app.ia.fon.mots_cles_fon import (
+        MARCHE_FAO,
+        PRODUIT_MOTEUR,
+        reperer,
+    )
+    from app.ia.fon.transcription_fon import transcrire_fon
+
+    valeur = (valeur or "").strip()
+    if valeur.startswith(PREFIXE_TEXTE):
+        texte = valeur[len(PREFIXE_TEXTE) :].strip()
+    else:
+        try:
+            texte = transcrire_fon(valeur)
+        except AudioTropLong as exc:
+            logger.info("Question fon trop longue : %s", exc)
+            return _resultat("trop_long", relance=None)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Transcription fon impossible : %s", exc)
+            return _resultat("transcription", relance=None)
+
+    if not texte.strip():
+        return _resultat("vide", texte="", relance="RIEN")
+
+    try:
+        r = reperer(texte)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Repérage fon impossible : %s", exc)
+        return _resultat("transcription", texte, relance=None)
+
+    famille = PRODUIT_MOTEUR.get(r.produit) if r.produit else None
+    marche = MARCHE_FAO.get(r.marche) if r.marche else None
+    intention = "prix" if famille and not r.relance else "inconnu"
+    return _resultat(
+        None,
+        texte,
+        intention=intention,
+        famille=famille,
+        variete=r.variete,
+        marche=marche,
+        montant=None,
+        unite=None,
+        commune=None,
+        relance=r.relance,
+    )
+
+
+def analyser_question_yo(valeur: str) -> dict:
+    """Comprend une question en yoruba (mots-clés), sans traduction ni prix."""
+    from app.ia.yo.mots_cles_yo import (
+        MARCHE_FAO,
+        PRODUIT_MOTEUR,
+        reperer,
+    )
+    from app.ia.yo.transcription_yo import transcrire_yo
+
+    valeur = (valeur or "").strip()
+    if valeur.startswith(PREFIXE_TEXTE):
+        texte = valeur[len(PREFIXE_TEXTE) :].strip()
+    else:
+        try:
+            texte = transcrire_yo(valeur)
+        except AudioTropLong as exc:
+            logger.info("Question yo trop longue : %s", exc)
+            return _resultat("trop_long", relance=None)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Transcription yo impossible : %s", exc)
+            return _resultat("transcription", relance=None)
+
+    if not texte.strip():
+        return _resultat("vide", texte="", relance="RIEN")
+
+    try:
+        r = reperer(texte)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Repérage yo impossible : %s", exc)
+        return _resultat("transcription", texte, relance=None)
+
+    famille = PRODUIT_MOTEUR.get(r.produit) if r.produit else None
+    marche = MARCHE_FAO.get(r.marche) if r.marche else None
+    intention = "prix" if famille and not r.relance else "inconnu"
+    return _resultat(
+        None,
+        texte,
+        intention=intention,
+        famille=famille,
+        variete=r.variete,
+        marche=marche,
+        montant=None,
+        unite=None,
+        commune=None,
+        relance=r.relance,
+    )
+
+
 def _accord(ia, regle):
     """IA et règle d'accord, ou une seule des deux. En désaccord → None (on demande)."""
     if ia is not None and regle is not None and ia != regle:
@@ -106,7 +209,9 @@ def _fusionner(texte: str, compris: dict) -> dict:
         ia_variete = None
     variete = _accord(ia_variete, trouver_variete(texte, famille))
 
-    marche = _accord(resoudre_ville_marche(compris.get("marche")), resoudre_ville_marche(texte))
+    marche = _accord(
+        resoudre_ville_marche(compris.get("marche")), resoudre_ville_marche(texte)
+    )
 
     regle = extraire_offre(texte)
     ia_montant = compris.get("montant_offre")
@@ -127,4 +232,6 @@ def _fusionner(texte: str, compris: dict) -> dict:
         marche=marche,
         montant=montant,
         unite=unite,
+        # Commune de départ : règle seule (tournure « je suis à … »), jamais devinée.
+        commune=trouver_commune(texte),
     )

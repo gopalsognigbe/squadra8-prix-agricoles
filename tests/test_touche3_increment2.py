@@ -45,7 +45,7 @@ def appel_regles(monkeypatch, produit_touche="2"):
 
     jouer("DECROCHE")
     sess.produit = T.TOUCHE_PRODUIT[produit_touche]
-    jouer("TOUCHE", "3")
+    jouer("TOUCHE", "9")
     return jouer
 
 
@@ -65,7 +65,7 @@ def test_bug_quinze_mille_on_demande_l_unite(monkeypatch) -> None:
     tour = jouer("VOIX", QUINZE_MILLE)
     t = texte(tour)
     assert tour.etat == "CHOISIR_UNITE" and tour.touches_valides == ["1", "2", "3"]
-    assert "L'acheteur propose quinze mille francs." in t
+    assert "quinze mille francs." in t
     assert "pas bien compris le montant" not in t
     assert "prix d'un kilo, tapez 1" in t and "sac de 100 kilos, tapez 2" in t
 
@@ -74,15 +74,19 @@ def test_quinze_mille_le_sac_de_100_kilos(monkeypatch) -> None:
     jouer = appel_regles(monkeypatch)
     jouer("VOIX", QUINZE_MILLE)
     t = texte(jouer("TOUCHE", "2"))
-    assert "cent cinquante francs le kilo" in t and "Bohicon" in t and "relevé le" in t
-    assert "en dessous" in t  # soja de test : 407 F le kilo
+    # « 100 kilos » confirmé → réponse en sac de 100 kg.
+    assert "quinze mille francs le sac" in t and "Bohicon" in t and "relevé le" in t
+    assert "le kilo" not in t
+    assert (
+        "prix le plus élevé" in t
+    )  # soja de test : 407 F le kilo, soit 40 700 F le sac
 
 
 def test_quinze_mille_le_kilo(monkeypatch) -> None:
     jouer = appel_regles(monkeypatch)
     jouer("VOIX", QUINZE_MILLE)
     t = texte(jouer("TOUCHE", "1"))
-    assert "quinze mille francs le kilo" in t and "au-dessus" in t
+    assert "quinze mille francs le kilo" in t and "prix le plus élevé" in t
 
 
 def test_quinze_mille_autre_sac_on_tape(monkeypatch) -> None:
@@ -96,60 +100,88 @@ def test_choisir_unite_touche_invalide(monkeypatch) -> None:
     jouer = appel_regles(monkeypatch)
     jouer("VOIX", QUINZE_MILLE)
     tour = jouer("TOUCHE", "9")
-    assert "pas valide" in texte(tour) and tour.etat == "CHOISIR_UNITE"
+    assert "non valide" in texte(tour) and tour.etat == "CHOISIR_UNITE"
 
 
-@pytest.mark.parametrize("phrase, produit_touche, montant", [
-    ("un acheteur me donne 15 000 pour mon soja", "2", "quinze mille"),
-    ("à Covè on m'offre vingt-cinq mille cinq cents pour le haricot rouge, je vends ou pas ?",
-     "3", "vingt-cinq mille cinq cents"),
-    ("le commerçant dit 12000 pour mon maïs jaune, c'est bien ?", "1", "douze mille"),
-])
+@pytest.mark.parametrize(
+    "phrase, produit_touche, montant",
+    [
+        ("un acheteur me donne 15 000 pour mon soja", "2", "quinze mille"),
+        (
+            "à Covè on m'offre vingt-cinq mille cinq cents pour le haricot rouge, je vends ou pas ?",
+            "3",
+            "vingt-cinq mille cinq cents",
+        ),
+        (
+            "le commerçant dit 12000 pour mon maïs jaune, c'est bien ?",
+            "1",
+            "douze mille",
+        ),
+    ],
+)
 def test_variantes_sans_unite(monkeypatch, phrase, produit_touche, montant) -> None:
     jouer = appel_regles(monkeypatch, produit_touche)
     tour = jouer("VOIX", "texte:" + phrase)
     assert tour.etat == "CHOISIR_UNITE"
-    assert f"L'acheteur propose {montant} francs." in texte(tour)
+    assert f"{montant} francs." in texte(tour)
 
 
 def test_unite_de_l_ia_ignoree_sans_mot_d_unite(monkeypatch) -> None:
-    monkeypatch.setattr(QV, "comprendre", lambda t, **k: {
-        "intention": "juger_offre", "produit": "soja", "marche": "bohicon",
-        "variete": None, "montant_offre": 15000, "unite_offre": "sac"})
+    monkeypatch.setattr(
+        QV,
+        "comprendre",
+        lambda t, **k: {
+            "intention": "juger_offre",
+            "produit": "soja",
+            "marche": "bohicon",
+            "variete": None,
+            "montant_offre": 15000,
+            "unite_offre": "sac",
+        },
+    )
     r = QV.analyser_question(QUINZE_MILLE)
     assert r["montant"] == 15000 and r["unite"] is None  # l'IA ne choisit pas l'unité
 
 
 # ---------- 2. règles d'offre renforcées (Q12, Q16) ----------
-@pytest.mark.parametrize("phrase", [
-    "À Abomey, on m'offre onze mille francs le sac de maïs, je vends ou pas ?",  # Q12
-    "Un commerçant me propose soixante mille francs pour mon sac de haricot à Bohicon, c'est bien ?",  # Q16
-    "Abomey, onze mille francs pour le sac de maïs",  # Q12 mal transcrit, sans verbe
-    "le commerçant dit soixante mille pour mon haricot",
-    "un acheteur veut mon maïs, c'est bien ?",
-    "on m'a offert 125 francs le kilo",
-    "quinze mille pour le soja",
-])
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "À Abomey, on m'offre onze mille francs le sac de maïs, je vends ou pas ?",  # Q12
+        "Un commerçant me propose soixante mille francs pour mon sac de haricot à Bohicon, c'est bien ?",  # Q16
+        "Abomey, onze mille francs pour le sac de maïs",  # Q12 mal transcrit, sans verbe
+        "le commerçant dit soixante mille pour mon haricot",
+        "un acheteur veut mon maïs, c'est bien ?",
+        "on m'a offert 125 francs le kilo",
+        "quinze mille pour le soja",
+    ],
+)
 def test_regles_offre(phrase) -> None:
     assert comprendre_par_regles(phrase)["intention"] == "juger_offre"
 
 
-@pytest.mark.parametrize("phrase", [
-    "Allô, le soja à Houndjro, il est à combien ?",  # Q27
-    "quel est le prix du maïs à Bohicon",
-    "combien coûte le sac de 100 kilos de maïs à Covè",  # 100 kilos = poids, pas un montant
-])
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "Allô, le soja à Houndjro, il est à combien ?",  # Q27
+        "quel est le prix du maïs à Bohicon",
+        "combien coûte le sac de 100 kilos de maïs à Covè",  # 100 kilos = poids, pas un montant
+    ],
+)
 def test_regles_prix_restent_prix(phrase) -> None:
     assert comprendre_par_regles(phrase)["intention"] == "prix"
 
 
-@pytest.mark.parametrize("phrase", [
-    "Quelle est la capitale du Burkina Faso ?",
-    "Qui a gagné le match des Écureuils hier soir ?",
-    "Je dois voir le docteur, comment je prends rendez-vous ?",
-    "Peux-tu me donner une recette de sauce gombo ?",
-    "Peux-tu me raconter une histoire pour les enfants ?",
-])
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "Quelle est la capitale du Burkina Faso ?",
+        "Qui a gagné le match des Écureuils hier soir ?",
+        "Je dois voir le docteur, comment je prends rendez-vous ?",
+        "Peux-tu me donner une recette de sauce gombo ?",
+        "Peux-tu me raconter une histoire pour les enfants ?",
+    ],
+)
 def test_hors_sujet_reste_hors_sujet(phrase) -> None:
     assert comprendre_par_regles(phrase)["intention"] in ("autre", "inconnu")
 
@@ -201,7 +233,9 @@ def test_transcription_429_puis_ok(monkeypatch, groq_actif) -> None:
     assert all(t <= 5.5 - TR.RESERVE_APRES_GROQ_S for t in appels)
 
 
-def test_transcription_429_retry_after_trop_long_repli_local(monkeypatch, groq_actif) -> None:
+def test_transcription_429_retry_after_trop_long_repli_local(
+    monkeypatch, groq_actif
+) -> None:
     appels = []
 
     def groq(chemin, timeout=None):
@@ -240,7 +274,9 @@ def test_transcription_autre_erreur_pas_de_reessai(monkeypatch, groq_actif) -> N
 
 
 def test_transcription_budget_epuise_repli_direct(monkeypatch, groq_actif) -> None:
-    monkeypatch.setattr(TR, "_groq", lambda *a, **k: pytest.fail("Groq ne doit pas être appelé"))
+    monkeypatch.setattr(
+        TR, "_groq", lambda *a, **k: pytest.fail("Groq ne doit pas être appelé")
+    )
     monkeypatch.setattr(TR, "_local", lambda c: ("local", 3.0))
     r = TR.transcrire_detail("q.wav", echeance=time.monotonic() + 1.0)
     assert r["moteur"] == "local"
@@ -248,14 +284,19 @@ def test_transcription_budget_epuise_repli_direct(monkeypatch, groq_actif) -> No
 
 def test_delai_groq_raccourci_par_le_budget(monkeypatch, groq_actif) -> None:
     vus = []
-    monkeypatch.setattr(TR, "_groq", lambda c, timeout=None: vus.append(timeout) or ("ok", 3.0))
+    monkeypatch.setattr(
+        TR, "_groq", lambda c, timeout=None: vus.append(timeout) or ("ok", 3.0)
+    )
     TR.transcrire_detail("q.wav", echeance=time.monotonic() + 4.0)
     assert vus and vus[0] <= 2.0  # 4 s de budget − 2 s gardées pour repli + intention
 
 
 def _rate_limit(entetes: dict | None = None) -> openai.RateLimitError:
-    rep = httpx.Response(429, request=httpx.Request("POST", "https://api.groq.com/x"),
-                         headers=entetes or {})
+    rep = httpx.Response(
+        429,
+        request=httpx.Request("POST", "https://api.groq.com/x"),
+        headers=entetes or {},
+    )
     return openai.RateLimitError("429", response=rep, body=None)
 
 
@@ -287,24 +328,38 @@ def test_intention_429_deux_fois_repli_regles(monkeypatch) -> None:
 
     monkeypatch.setattr(I, "_appeler_groq", groq)
     r = I.comprendre("on me propose quinze mille pour le soja")
-    assert r["source"] == "regles" and r["intention"] == "juger_offre" and len(appels) == 2
+    assert (
+        r["source"] == "regles" and r["intention"] == "juger_offre" and len(appels) == 2
+    )
 
 
 # ---------- 4. plafond global : repli avant 6 s ----------
 def test_intention_budget_epuise_regles_sans_appel(monkeypatch) -> None:
-    monkeypatch.setattr(I, "_appeler_groq", lambda *a, **k: pytest.fail("pas d'appel Groq"))
+    monkeypatch.setattr(
+        I, "_appeler_groq", lambda *a, **k: pytest.fail("pas d'appel Groq")
+    )
     debut = time.perf_counter()
-    r = I.comprendre("le soja à Houndjro, il est à combien ?", echeance=time.monotonic() - 1)
+    r = I.comprendre(
+        "le soja à Houndjro, il est à combien ?", echeance=time.monotonic() - 1
+    )
     assert r["source"] == "regles" and r["intention"] == "prix"
     assert time.perf_counter() - debut < 0.5
 
 
 def test_question_partage_une_seule_echeance(monkeypatch) -> None:
     vues = {}
-    monkeypatch.setattr(QV, "transcrire", lambda c, echeance=None: vues.setdefault("t", echeance)
-                        and "le prix du soja à Bohicon")
-    monkeypatch.setattr(QV, "comprendre", lambda t, echeance=None: vues.setdefault("c", echeance)
-                        and comprendre_par_regles(t))
+    monkeypatch.setattr(
+        QV,
+        "transcrire",
+        lambda c, echeance=None: vues.setdefault("t", echeance)
+        and "le prix du soja à Bohicon",
+    )
+    monkeypatch.setattr(
+        QV,
+        "comprendre",
+        lambda t, echeance=None: vues.setdefault("c", echeance)
+        and comprendre_par_regles(t),
+    )
     debut = time.monotonic()
     QV.analyser_question("q.wav")
     assert vues["t"] == vues["c"]

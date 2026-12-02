@@ -4,35 +4,309 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Squadra 8 — Administration des prix</title>
 <style>
-:root{font-family:system-ui,sans-serif;color:#17221c;background:#f4f7f4}body{margin:0}header{background:#155b3b;color:white;padding:20px 5vw}main{max-width:1100px;margin:28px auto;padding:0 18px}.card{background:white;border-radius:12px;padding:22px;margin:16px 0;box-shadow:0 2px 12px #0000000c}input,select,button{font:inherit;padding:10px;border:1px solid #ccd6ce;border-radius:7px;margin:5px}button{background:#17633f;color:white;border:0;cursor:pointer}button.secondary{background:#52645a}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #e5ebe6}small,.muted{color:#607267}.hidden{display:none}.actions button{margin:2px}.alert{color:#a13b20}.grid{display:flex;flex-wrap:wrap;gap:8px}.grid>*{flex:1;min-width:140px}
+:root{font-family:system-ui,sans-serif;color:#17221c;background:#f4f7f4}
+body{margin:0}
+header{background:#155b3b;color:white;padding:20px 5vw}
+main{max-width:1100px;margin:28px auto;padding:0 18px}
+.card{background:white;border-radius:12px;padding:22px;margin:16px 0;box-shadow:0 2px 12px #0000000c}
+input,select,button{font:inherit;padding:10px;border:1px solid #ccd6ce;border-radius:7px;margin:5px}
+button{background:#17633f;color:white;border:0;cursor:pointer}
+button.secondary{background:#52645a}
+button:disabled{opacity:.45;cursor:default}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:12px;border-bottom:1px solid #e5ebe6}
+th{position:sticky;top:0;background:white;z-index:1;box-shadow:0 1px 0 #e5ebe6}
+small,.muted{color:#607267}
+.hidden{display:none}
+.actions button{margin:2px}
+.alert{color:#a13b20}
+.grid{display:flex;flex-wrap:wrap;gap:8px}
+.grid>*{flex:1;min-width:140px}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:8px 0 12px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.tabs button{background:#e7eee9;color:#17221c}
+.tabs button.active{background:#17633f;color:white}
+.table-wrap{max-height:min(55vh,520px);overflow:auto;border:1px solid #e5ebe6;border-radius:8px;padding:8px;background:#fafcfb}
+.pager{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.who-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:12px;background:#f0f5f1;border-radius:8px}
+.filters label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:#607267;margin:0}
+.filters select{margin:0;min-width:160px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chips button{margin:0;background:#e7eee9;color:#17221c}
+.chips button.active{background:#17633f;color:white}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:#155b3b}
+th.sortable .arrow{opacity:.45;font-size:.75em}
 </style></head>
 <body>
 <header><h1>Squadra 8 · Prix agricoles</h1><div>Administration — validation humaine des données FPMA</div></header>
 <main>
 <section id="login" class="card"><h2>Connexion</h2><form id="loginForm"><input name="email" type="email" placeholder="Adresse e-mail" required><input name="password" type="password" placeholder="Mot de passe" required><button>Se connecter</button></form><p id="loginMsg" class="alert"></p></section>
 <section id="app" class="hidden">
-<div class="card"><strong id="who"></strong> <button class="secondary" id="logout">Déconnexion</button>
-<h2>Prix à traiter</h2><button id="refresh">Actualiser</button> <button id="import">Importer les données FPMA</button><span id="status" class="muted"></span>
-<div style="overflow:auto"><table><thead><tr><th>Produit / marché</th><th>Prix</th><th>Date</th><th>Source</th><th>Score / alerte</th><th>Décision</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="card">
+  <div class="who-bar"><strong id="who"></strong> <button class="secondary" id="logout">Déconnexion</button></div>
+  <p id="majFaoLigne" class="muted" style="margin:8px 0 0">Dernière mise à jour FAO : —</p>
+  <div class="toolbar" id="majFaoToolbar" style="display:none">
+    <button type="button" id="majFaoBtn">Mettre à jour maintenant</button>
+    <span id="majFaoStatus" class="muted"></span>
+  </div>
+  <nav class="tabs" aria-label="Sections">
+    <button type="button" class="active" data-tab="prix">Prix à traiter</button>
+    <button type="button" data-tab="saisie">Saisie manuelle</button>
+    <button type="button" data-tab="transport">Coûts de transport</button>
+  </nav>
 </div>
-<div class="card"><h2>Saisie manuelle</h2><form id="entry"><div class="grid">
-<select name="produit"><option value="mais_blanc">Maïs Blanc</option><option value="mais_jaune">Maïs Jaune</option><option value="soja">Soja</option><option value="haricot_blanc">Haricot blanc</option><option value="haricot_noir">Haricot noir</option><option value="haricot_rouge">Haricot rouge</option></select>
-<select name="marche"><option value="bohicon">Bohicon</option><option value="houndjro">Houndjro (Abomey)</option><option value="azogotchebou">Azogotchébou (Covè)</option></select>
-<input name="prix_fcfa" type="number" min="1" step=".01" placeholder="Prix FCFA" required>
-<select name="unite"><option value="kg">kg</option><option value="sac_100kg">Sac 100 kg</option></select>
-<select name="type_prix"><option value="detail">Détail</option><option value="gros">Gros</option></select>
-<input name="date_releve" type="date" required></div><button>Enregistrer en attente</button></form><p id="entryMsg"></p></div>
+
+<div id="panel-prix" class="card panel">
+  <h2>Prix à traiter</h2>
+  <div class="toolbar">
+    <button id="refresh">Actualiser</button>
+    <button id="import">Importer les données FPMA</button>
+    <label class="muted">Par page
+      <select id="pageSize">
+        <option value="25">25</option>
+        <option value="50" selected>50</option>
+        <option value="100">100</option>
+      </select>
+    </label>
+    <span id="status" class="muted"></span>
+  </div>
+  <div class="chips" id="marcheChips" aria-label="Raccourcis marché"></div>
+  <div class="filters">
+    <label>Marché / commune
+      <select id="filtreMarche"><option value="">Tous les marchés</option></select>
+    </label>
+    <label>Produit
+      <select id="filtreProduit"><option value="">Tous les produits</option></select>
+    </label>
+    <label>Trier par
+      <select id="triPrix">
+        <option value="marche">Marché, puis produit</option>
+        <option value="produit">Produit, puis marché</option>
+        <option value="date">Date (récent d'abord)</option>
+        <option value="prix">Prix (croissant)</option>
+      </select>
+    </label>
+    <button type="button" class="secondary" id="resetFiltres">Réinitialiser</button>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr>
+      <th class="sortable" data-sort="marche">Marché <span class="arrow">↕</span></th>
+      <th class="sortable" data-sort="produit">Produit <span class="arrow">↕</span></th>
+      <th class="sortable" data-sort="prix">Prix <span class="arrow">↕</span></th>
+      <th class="sortable" data-sort="date">Date <span class="arrow">↕</span></th>
+      <th>Source</th><th>Score / alerte</th><th>Décision</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <div class="pager">
+    <button type="button" class="secondary" id="prevPage">Précédent</button>
+    <span id="pageInfo" class="muted"></span>
+    <button type="button" class="secondary" id="nextPage">Suivant</button>
+  </div>
+</div>
+
+<div id="panel-saisie" class="card panel hidden">
+  <h2>Saisie manuelle</h2>
+  <form id="entry"><div class="grid">
+  <select name="produit"><option value="mais_blanc">Maïs Blanc</option><option value="mais_jaune">Maïs Jaune</option><option value="soja">Soja</option><option value="haricot_blanc">Haricot blanc</option><option value="haricot_noir">Haricot noir</option><option value="haricot_rouge">Haricot rouge</option></select>
+  <select name="marche"><option value="bohicon">Bohicon</option><option value="houndjro">Houndjro (Abomey)</option><option value="azogotchebou">Azogotchébou (Covè)</option></select>
+  <input name="prix_fcfa" type="number" min="1" step=".01" placeholder="Prix FCFA" required>
+  <select name="unite"><option value="kg">kg</option><option value="sac_100kg">Sac 100 kg</option></select>
+  <select name="type_prix"><option value="detail">Détail</option><option value="gros">Gros</option></select>
+  <input name="date_releve" type="date" required></div><button>Enregistrer en attente</button></form><p id="entryMsg"></p>
+</div>
+
+<div id="panel-transport" class="card panel hidden">
+  <h2>Coûts de transport (commune → marché)</h2>
+  <p class="muted">Estimations à vérifier : coût d'un sac de 100 kg, en F CFA. Méthode et sources : docs/transport/methode_couts_transport.md. Modifiez le coût si besoin, passez le statut à « vérifié », puis cliquez sur Enregistrer.</p>
+  <button id="refreshTransport">Actualiser</button> <span id="transportMsg" class="muted"></span>
+  <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Commune → marché</th><th>Distance</th><th>Coût / sac 100 kg</th><th>Fourchette</th><th>Mode</th><th>Statut</th><th></th></tr></thead><tbody id="transportRows"></tbody></table></div>
+</div>
 </section></main>
 <script>
-const $=s=>document.querySelector(s), api=async(path,opts={})=>{const r=await fetch('/api/admin'+path,{credentials:'same-origin',...opts,headers:{'Content-Type':'application/json',...(opts.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||'Erreur serveur');return d};
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const api=async(path,opts={})=>{const r=await fetch('/api/admin'+path,{credentials:'same-origin',...opts,headers:{'Content-Type':'application/json',...(opts.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||'Erreur serveur');return d};
 const esc=v=>String(v??'').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])).replaceAll(String.fromCharCode(39),'&#39;');
-function showApp(user){$('#login').classList.add('hidden');$('#app').classList.remove('hidden');$('#who').textContent=user.nom+' ('+user.role+')';load()}
-async function load(){try{const rows=await api('/prix?statut=en_attente');$('#rows').innerHTML=rows.map(p=>'<tr><td>'+esc(p.produit)+'<br><small>'+esc(p.marche)+'</small></td><td>'+esc(p.prix_fcfa)+' F / '+esc(p.unite)+'</td><td>'+esc(p.date_releve)+'</td><td>'+esc(p.source)+'</td><td class="alert">'+(p.score_anomalie==null?'—':esc(p.score_anomalie))+'<br>'+esc(p.motif_anomalie||'Aucune anomalie détectée automatiquement')+'</td><td class="actions"><button data-ok="'+Number(p.id)+'">Valider</button><button class="secondary" data-no="'+Number(p.id)+'">Rejeter</button></td></tr>').join('')||'<tr><td colspan="6">Aucun prix en attente.</td></tr>';$('#status').textContent=rows.length+' prix en attente';}catch(e){$('#status').textContent=e.message}}
+
+let prixRows = [];
+let page = 1;
+let sortKey = 'marche';
+let sortDir = 1; // 1 asc, -1 desc
+
+function pageSize(){return Number($('#pageSize').value)||50}
+
+function showTab(name){
+  $$('.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
+  $$('.panel').forEach(p=>p.classList.toggle('hidden', p.id!=='panel-'+name));
+}
+
+function uniqueSorted(vals){
+  return [...new Set(vals.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+}
+
+function fillFilterOptions(){
+  const marches = uniqueSorted(prixRows.map(p=>p.marche));
+  const produits = uniqueSorted(prixRows.map(p=>p.produit));
+  const mSel = $('#filtreMarche'), pSel = $('#filtreProduit');
+  const mCur = mSel.value, pCur = pSel.value;
+  mSel.innerHTML = '<option value="">Tous les marchés</option>' +
+    marches.map(m=>'<option value="'+esc(m)+'">'+esc(m)+'</option>').join('');
+  pSel.innerHTML = '<option value="">Tous les produits</option>' +
+    produits.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join('');
+  if(marches.includes(mCur)) mSel.value = mCur;
+  if(produits.includes(pCur)) pSel.value = pCur;
+  $('#marcheChips').innerHTML =
+    '<button type="button" data-marche="" class="'+(mCur?'':'active')+'">Tous</button>' +
+    marches.map(m=>'<button type="button" data-marche="'+esc(m)+'" class="'+(mCur===m?'active':'')+'">'+esc(m)+'</button>').join('');
+}
+
+function filteredPrix(){
+  const marche = $('#filtreMarche').value;
+  const produit = $('#filtreProduit').value;
+  let rows = prixRows.filter(p =>
+    (!marche || p.marche === marche) &&
+    (!produit || p.produit === produit));
+  const key = sortKey;
+  const dir = sortDir;
+  rows = rows.slice().sort((a,b)=>{
+    let av, bv;
+    if(key==='prix'){ av = Number(a.prix_fcfa); bv = Number(b.prix_fcfa); }
+    else if(key==='date'){ av = a.date_releve||''; bv = b.date_releve||''; }
+    else if(key==='produit'){
+      av = (a.produit||'')+'\t'+(a.marche||'');
+      bv = (b.produit||'')+'\t'+(b.marche||'');
+    } else { // marche
+      av = (a.marche||'')+'\t'+(a.produit||'')+'\t'+(a.date_releve||'');
+      bv = (b.marche||'')+'\t'+(b.produit||'')+'\t'+(b.date_releve||'');
+    }
+    if(av<bv) return -1*dir;
+    if(av>bv) return 1*dir;
+    return 0;
+  });
+  return rows;
+}
+
+function applyTriSelect(){
+  const v = $('#triPrix').value;
+  if(v==='marche'){ sortKey='marche'; sortDir=1; }
+  else if(v==='produit'){ sortKey='produit'; sortDir=1; }
+  else if(v==='date'){ sortKey='date'; sortDir=-1; }
+  else if(v==='prix'){ sortKey='prix'; sortDir=1; }
+}
+
+function renderPrixPage(){
+  const rows = filteredPrix();
+  const size = pageSize();
+  const pages = Math.max(1, Math.ceil(rows.length / size));
+  if(page > pages) page = pages;
+  const start = (page-1)*size;
+  const slice = rows.slice(start, start+size);
+  $('#rows').innerHTML = slice.map(p=>'<tr><td>'+esc(p.marche)+'</td><td>'+esc(p.produit)+'</td><td>'+esc(p.prix_fcfa)+' F / '+esc(p.unite)+'</td><td>'+esc(p.date_releve)+'</td><td>'+esc(p.source)+'</td><td class="alert">'+(p.score_anomalie==null?'—':esc(p.score_anomalie))+'<br>'+esc(p.motif_anomalie||'Aucune anomalie détectée automatiquement')+'</td><td class="actions"><button data-ok="'+Number(p.id)+'">Valider</button><button class="secondary" data-no="'+Number(p.id)+'">Rejeter</button></td></tr>').join('')
+    || '<tr><td colspan="7">Aucun prix pour ce filtre.</td></tr>';
+  const from = rows.length ? start+1 : 0;
+  const to = Math.min(start+size, rows.length);
+  const filtreActif = $('#filtreMarche').value || $('#filtreProduit').value;
+  $('#status').textContent = filtreActif
+    ? (rows.length+' affiché(s) sur '+prixRows.length+' en attente')
+    : (prixRows.length+' prix en attente');
+  $('#pageInfo').textContent = rows.length
+    ? ('Page '+page+' / '+pages+' · lignes '+from+'–'+to)
+    : 'Aucune ligne';
+  $('#prevPage').disabled = page <= 1;
+  $('#nextPage').disabled = page >= pages;
+  $$('#marcheChips button').forEach(b=>b.classList.toggle('active', b.dataset.marche===($('#filtreMarche').value||'')));
+}
+
+async function loadMajFao(){
+  try{
+    const e=await api('/maj-fao');
+    const fin=(e.resume&&e.resume.fin)||null;
+    const releve=e.releve_plus_recent||null;
+    const finTxt=fin?new Date(fin).toLocaleString('fr-FR'):'jamais';
+    const releveTxt=releve||'—';
+    $('#majFaoLigne').textContent='Dernière mise à jour FAO : '+finTxt+' ; relevé le plus récent : '+releveTxt;
+    if(window.__adminRole==='admin'){
+      $('#majFaoToolbar').style.display='flex';
+    }
+  }catch(err){
+    $('#majFaoLigne').textContent='Dernière mise à jour FAO : indisponible ('+err.message+')';
+  }
+}
+
+function showApp(user){
+  $('#login').classList.add('hidden');
+  $('#app').classList.remove('hidden');
+  $('#who').textContent=user.nom+' ('+user.role+')';
+  window.__adminRole=user.role;
+  load();
+  loadTransport();
+  loadMajFao();
+}
+
+async function load(){
+  try{
+    $('#status').textContent='Chargement…';
+    prixRows = await api('/prix?statut=en_attente');
+    page = 1;
+    fillFilterOptions();
+    applyTriSelect();
+    renderPrixPage();
+  }catch(e){$('#status').textContent=e.message}
+}
+
+$$('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$('#pageSize').onchange=()=>{page=1;renderPrixPage()};
+$('#filtreMarche').onchange=()=>{page=1;renderPrixPage()};
+$('#filtreProduit').onchange=()=>{page=1;renderPrixPage()};
+$('#triPrix').onchange=()=>{applyTriSelect();page=1;renderPrixPage()};
+$('#resetFiltres').onclick=()=>{
+  $('#filtreMarche').value='';
+  $('#filtreProduit').value='';
+  $('#triPrix').value='marche';
+  applyTriSelect();
+  page=1;
+  renderPrixPage();
+};
+$('#marcheChips').onclick=e=>{
+  const btn=e.target.closest('button[data-marche]');
+  if(!btn) return;
+  $('#filtreMarche').value = btn.dataset.marche;
+  page=1;
+  renderPrixPage();
+};
+$$('th.sortable').forEach(th=>th.onclick=()=>{
+  const key=th.dataset.sort;
+  if(sortKey===key) sortDir*=-1;
+  else { sortKey=key; sortDir = key==='date' ? -1 : 1; }
+  const map={marche:'marche',produit:'produit',date:'date',prix:'prix'};
+  if(map[key]) $('#triPrix').value = map[key];
+  page=1;
+  renderPrixPage();
+});
+$('#prevPage').onclick=()=>{if(page>1){page--;renderPrixPage()}};
+$('#nextPage').onclick=()=>{
+  const pages=Math.max(1, Math.ceil(filteredPrix().length / pageSize()));
+  if(page<pages){page++;renderPrixPage()}
+};
+
 $('#loginForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{const u=await api('/login',{method:'POST',body:JSON.stringify({email:f.get('email'),password:f.get('password')})});showApp(u.utilisateur)}catch(err){$('#loginMsg').textContent=err.message}};
 $('#refresh').onclick=load;
 $('#logout').onclick=async()=>{await api('/logout',{method:'POST'});location.reload()};
-$('#import').onclick=async()=>{if(!confirm('Importer les nouvelles observations FPMA en attente de validation ?'))return;try{const r=await api('/import/fpma',{method:'POST'});$('#status').textContent=r.nouveaux+' nouveaux prix importés';load()}catch(e){$('#status').textContent=e.message}};
-$('#entry').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));try{await api('/prix',{method:'POST',body:JSON.stringify(f)});$('#entryMsg').textContent='Prix enregistré en attente de validation.';e.target.reset();load()}catch(err){$('#entryMsg').textContent=err.message}};
-$('#rows').onclick=async e=>{const ok=e.target.dataset.ok,no=e.target.dataset.no;if(ok){if(!confirm('Confirmer la validation de ce prix ?'))return;try{await api('/prix/'+ok+'/valider',{method:'POST'});load()}catch(err){alert(err.message)}}if(no){const motif=prompt('Motif obligatoire du rejet :');if(!motif)return;try{await api('/prix/'+no+'/rejeter',{method:'POST',body:JSON.stringify({motif})});load()}catch(err){alert(err.message)}}};
+$('#import').onclick=async()=>{if(!confirm('Importer les nouvelles observations FPMA en attente de validation ?'))return;try{const r=await api('/import/fpma',{method:'POST'});$('#status').textContent=r.nouveaux+' nouveaux prix importés';await load();showTab('prix')}catch(e){$('#status').textContent=e.message}};
+$('#majFaoBtn').onclick=async()=>{
+  $('#majFaoStatus').textContent='Lancement…';
+  try{
+    const r=await api('/maj-fao',{method:'POST'});
+    $('#majFaoStatus').textContent=r.lancee?'Mise à jour lancée.':('Non lancée : '+(r.raison||''));
+    setTimeout(loadMajFao,1500);
+  }catch(e){$('#majFaoStatus').textContent=e.message}
+};
+$('#entry').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));try{await api('/prix',{method:'POST',body:JSON.stringify(f)});$('#entryMsg').textContent='Prix enregistré en attente de validation.';e.target.reset();await load()}catch(err){$('#entryMsg').textContent=err.message}};
+$('#rows').onclick=async e=>{const ok=e.target.dataset.ok,no=e.target.dataset.no;if(ok){if(!confirm('Confirmer la validation de ce prix ?'))return;try{await api('/prix/'+ok+'/valider',{method:'POST'});await load()}catch(err){alert(err.message)}}if(no){const motif=prompt('Motif obligatoire du rejet :');if(!motif)return;try{await api('/prix/'+no+'/rejeter',{method:'POST',body:JSON.stringify({motif})});await load()}catch(err){alert(err.message)}}};
+async function loadTransport(){try{const rows=await api('/transport');$('#transportRows').innerHTML=rows.map(t=>'<tr data-id="'+Number(t.id)+'"><td>'+esc(t.commune)+' → '+esc(t.marche)+'<br><small title="'+esc(t.source)+'">'+esc(t.date_estimation)+(t.modifie_par?' · modifié par '+esc(t.modifie_par):'')+'</small></td><td>'+esc(t.distance_km)+' km</td><td><input name="cout_sac_100kg" type="number" min="0" step="50" value="'+esc(t.cout_sac_100kg)+'" style="width:110px"> F</td><td>'+esc(t.cout_min)+' – '+esc(t.cout_max)+' F</td><td><input name="mode" value="'+esc(t.mode)+'"></td><td><select name="statut"><option value="estime"'+(t.statut==='estime'?' selected':'')+'>estimé (non vérifié)</option><option value="verifie"'+(t.statut==='verifie'?' selected':'')+'>vérifié</option></select></td><td><button data-save="'+Number(t.id)+'">Enregistrer</button></td></tr>').join('')||'<tr><td colspan="7">Aucun coût de transport.</td></tr>';const n=rows.filter(t=>t.statut!=='verifie').length;$('#transportMsg').textContent=n+' estimation(s) encore à vérifier sur '+rows.length}catch(e){$('#transportMsg').textContent=e.message}}
+$('#refreshTransport').onclick=loadTransport;
+$('#transportRows').onclick=async e=>{const id=e.target.dataset.save;if(!id)return;const tr=e.target.closest('tr');const body={cout_sac_100kg:Number(tr.querySelector('[name=cout_sac_100kg]').value),mode:tr.querySelector('[name=mode]').value,statut:tr.querySelector('[name=statut]').value};try{await api('/transport/'+id,{method:'PUT',body:JSON.stringify(body)});$('#transportMsg').textContent='Coût enregistré.';loadTransport()}catch(err){alert(err.message)}};
 (async()=>{try{const u=await api('/me');showApp(u)}catch{}})();
 </script></body></html>

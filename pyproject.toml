@@ -12,3 +12,6 @@ exclude = [".venv", "venv", "docs"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+markers = [
+    "integration: test qui charge un vrai modèle (sauté si absent)",
+]

@@ -219,14 +219,18 @@ def afficher_rapport(lignes: list[dict], modele_whisper: str) -> None:
     print("  type_attendu offre       → intention juger_offre")
     print("  type_attendu hors_sujet  → intention autre ou inconnu")
     print("Produit et marché : diagnostic, hors du 80 % G8.")
-    print(f"Moteurs de ce run : transcription locale faster-whisper « {modele_whisper} »")
+    print(
+        f"Moteurs de ce run : transcription locale faster-whisper « {modele_whisper} »"
+    )
     print("  (pas Groq Whisper) ; intention selon la chaîne du code")
     print("  (Groq → Gemini → règles). S'il n'y a pas de clé, ce sont les règles.")
     print("=" * 72)
 
     erreurs = [L for L in lignes if L.get("erreur")]
     print(f"Lignes traitées : {n}/30")
-    print(f"Erreurs techniques (fichier manquant, AudioTropLong, exception) : {len(erreurs)}")
+    print(
+        f"Erreurs techniques (fichier manquant, AudioTropLong, exception) : {len(erreurs)}"
+    )
     for L in erreurs:
         print(f"  - {L['id']}: {L['erreur']}")
 
@@ -302,11 +306,17 @@ def afficher_rapport(lignes: list[dict], modele_whisper: str) -> None:
         print(
             f"  ATTEINT ({taux:.1f} %, médiane {mediane:.3f} s) → recommandation : montrer la touche 3"
         )
-        print("  (touche 3 branchée : QUESTION_VOIX_ACTIVE=true dans .env pour la montrer).")
+        print(
+            "  (touche 3 branchée : QUESTION_VOIX_ACTIVE=true dans .env pour la montrer)."
+        )
     else:
-        print(f"  NON ATTEINT ({taux:.1f} %, médiane {mediane:.3f} s) → « bientôt disponible ».")
+        print(
+            f"  NON ATTEINT ({taux:.1f} %, médiane {mediane:.3f} s) → « bientôt disponible »."
+        )
     if latences and max(latences) > 6:
-        print("  Attention : au moins une latence dépasse 6 s (risque, hors échec automatique).")
+        print(
+            "  Attention : au moins une latence dépasse 6 s (risque, hors échec automatique)."
+        )
 
 
 def executer(
@@ -379,7 +389,11 @@ def executer(
             if "code_locuteur" in cols
             else None
         )
-        bruit = feuille.cell(row, cols.get("avec_bruit", 0)).value if "avec_bruit" in cols else None
+        bruit = (
+            feuille.cell(row, cols.get("avec_bruit", 0)).value
+            if "avec_bruit" in cols
+            else None
+        )
 
         enregistrement: dict = {
             "id": identifiant,
@@ -404,11 +418,15 @@ def executer(
         detail = None
         debut = None
         try:
-            wav = preparer_wav(str(nom_audio or "").strip(), dossier_audios, dossier_wav)
+            wav = preparer_wav(
+                str(nom_audio or "").strip(), dossier_audios, dossier_wav
+            )
             if pause_s > 0 and lignes:
                 time.sleep(pause_s)  # quota gratuit Groq : hors latence mesurée
             debut = time.perf_counter()
-            echeance = nouvelle_echeance()  # même budget qu'un vrai appel (IA_DELAI_MAX_S)
+            echeance = (
+                nouvelle_echeance()
+            )  # même budget qu'un vrai appel (IA_DELAI_MAX_S)
             tr = transcrire_detail(wav, echeance=echeance)
             texte = (tr.get("texte") or "").strip()
             enregistrement["moteur_transcription"] = tr.get("moteur") or ""
@@ -438,9 +456,15 @@ def executer(
             verdict["strict"] = False
         enregistrement.update(verdict)
 
-        feuille.cell(row, cols["transcription_whisper"]).value = enregistrement["transcription"]
-        feuille.cell(row, cols["intention_trouvee"]).value = enregistrement["intention_trouvee"]
-        feuille.cell(row, cols["correct"]).value = "oui" if enregistrement["correct"] else "non"
+        feuille.cell(row, cols["transcription_whisper"]).value = enregistrement[
+            "transcription"
+        ]
+        feuille.cell(row, cols["intention_trouvee"]).value = enregistrement[
+            "intention_trouvee"
+        ]
+        feuille.cell(row, cols["correct"]).value = (
+            "oui" if enregistrement["correct"] else "non"
+        )
         feuille.cell(row, cols["latence_s"]).value = enregistrement["latence_s"]
         lignes.append(enregistrement)
         etat = "oui" if enregistrement["correct"] else "NON"
@@ -463,13 +487,19 @@ def construire_parser() -> argparse.ArgumentParser:
         "--classeur", type=Path, required=True, help="xlsx source (onglet 4_A_remplir)"
     )
     parser.add_argument(
-        "--audios", type=Path, required=True, help="dossier des m4a/mp4 (ou wav déjà convertis)"
+        "--audios",
+        type=Path,
+        required=True,
+        help="dossier des m4a/mp4 (ou wav déjà convertis)",
     )
     parser.add_argument(
         "--wav", type=Path, required=True, help="dossier de sortie des wav 16 kHz mono"
     )
     parser.add_argument(
-        "--sortie", type=Path, required=True, help="copie xlsx remplie (ne pas écraser la source)"
+        "--sortie",
+        type=Path,
+        required=True,
+        help="copie xlsx remplie (ne pas écraser la source)",
     )
     parser.add_argument(
         "--pause",
@@ -488,7 +518,10 @@ def construire_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = construire_parser().parse_args(argv)
     if args.sortie.resolve() == args.classeur.resolve():
-        print("Erreur : --sortie doit être une copie, pas le classeur source.", file=sys.stderr)
+        print(
+            "Erreur : --sortie doit être une copie, pas le classeur source.",
+            file=sys.stderr,
+        )
         return 2
     # Avant d'importer app.config / transcription, pour que get_settings() lise la bonne valeur.
     import os

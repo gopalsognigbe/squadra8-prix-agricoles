@@ -208,9 +208,7 @@ def _appliquer_D(
 ) -> list[tuple[str, str]]:
     resultats: list[tuple[str, str]] = []
     if prix <= 0:
-        resultats.append(
-            ("D_prix_nul_ou_negatif", "Prix nul ou négatif.")
-        )
+        resultats.append(("D_prix_nul_ou_negatif", "Prix nul ou négatif."))
 
     if unite is not None and str(unite).strip() != "":
         unites = {str(u) for u in seuils["unites_acceptees"]}

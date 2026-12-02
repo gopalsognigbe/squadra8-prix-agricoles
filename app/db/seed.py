@@ -38,8 +38,7 @@ def _read_csv(path: Path) -> list[dict[str, str]]:
         if not reader.fieldnames:
             raise ValueError(f"En-têtes CSV absents : {path}")
         return [
-            {key: (value or "").strip() for key, value in row.items()}
-            for row in reader
+            {key: (value or "").strip() for key, value in row.items()} for row in reader
         ]
 
 
@@ -85,9 +84,7 @@ def charger_donnees(session: Session, dossier: Path = SEEDS_DIR) -> dict[str, in
         "produits": _upsert_rows(
             session, Produit, produits, required=("nom", "touche")
         ),
-        "marches": _upsert_rows(
-            session, Marche, marches, required=("nom", "commune")
-        ),
+        "marches": _upsert_rows(session, Marche, marches, required=("nom", "commune")),
     }
 
 
@@ -116,7 +113,10 @@ def charger_sources_et_admin(session: Session) -> dict[str, int]:
     settings = get_settings()
     if settings.admin_email and settings.admin_password_initial:
         email = settings.admin_email.strip().lower()
-        if session.scalar(select(Utilisateur).where(Utilisateur.email == email)) is None:
+        if (
+            session.scalar(select(Utilisateur).where(Utilisateur.email == email))
+            is None
+        ):
             hashed = bcrypt.hashpw(
                 settings.admin_password_initial.encode(),
                 bcrypt.gensalt(),

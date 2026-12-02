@@ -6,3 +6,6 @@
 faster-whisper==1.2.1
 piper-tts==1.8.0
 av==15.1.0
+numpy>=1.26,<3
+torch>=2.2,<3
+transformers>=4.33,<5

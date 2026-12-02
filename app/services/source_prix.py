@@ -25,7 +25,11 @@ from data.scripts.maj_fao import MARCHES_MVP, PRODUITS_MVP
 
 logger = logging.getLogger(__name__)
 
+# Conservé pour compatibilité des imports de tests ; la valeur active vient des Settings.
 FRAICHEUR_MAX_JOURS = 60
+
+# Date du jour injectable (tests) — None = date.today().
+_DATE_REFERENCE: date | None = None
 
 # Ordre stable pour prix_du_jour (frozenset MARCHES_MVP n'a pas d'ordre).
 ORDRE_MARCHES = (
@@ -33,6 +37,38 @@ ORDRE_MARCHES = (
     "Houndjro (Abomey)",
     "Azogotchébou (Covè)",
 )
+
+
+def date_reference() -> date:
+    """Date du jour pour la fraîcheur (surchargeable en tests)."""
+    return _DATE_REFERENCE if _DATE_REFERENCE is not None else date.today()
+
+
+def fixer_date_reference(valeur: date | None) -> None:
+    """Fixe la date de référence (None = revenir à aujourd'hui)."""
+    global _DATE_REFERENCE
+    _DATE_REFERENCE = valeur
+
+
+def fraicheur_max_jours() -> int:
+    try:
+        return int(get_settings().prix_fraicheur_max_jours)
+    except Exception:  # noqa: BLE001
+        return FRAICHEUR_MAX_JOURS
+
+
+def _frais(date_releve: str | date, *, ref: date | None = None) -> bool:
+    """True si le relevé n'est pas plus vieux que la limite de fraîcheur."""
+    jour = ref or date_reference()
+    if isinstance(date_releve, date):
+        d = date_releve
+    else:
+        try:
+            d = date.fromisoformat(str(date_releve)[:10])
+        except ValueError:
+            return False
+    return (jour - d).days <= fraicheur_max_jours()
+
 
 # Alias d'entrée → nom FAO exact (après normalisation sans accents / casse).
 _ALIAS_PRODUITS: dict[str, str] = {
@@ -132,11 +168,11 @@ def _formater_prix_base(
 
 
 class SourceBase(SourcePrix):
-    """Prix validés en base, détail au kilo, encore frais (≤ 60 jours)."""
+    """Prix validés en base, détail au kilo, encore frais (réglage PRIX_FRAICHEUR_MAX_JOURS)."""
 
     def _fenetre(self, date_ref: date | None = None) -> tuple[date, date]:
-        ref = date_ref or date.today()
-        return ref - timedelta(days=FRAICHEUR_MAX_JOURS), ref
+        ref = date_ref or date_reference()
+        return ref - timedelta(days=fraicheur_max_jours()), ref
 
     def _chercher(
         self,
@@ -190,20 +226,22 @@ class SourceBase(SourcePrix):
                 )
             return resultats
 
-    def dernier_prix(self, produit: str, marche: str) -> dict | None:
+    def dernier_prix(
+        self, produit: str, marche: str, *, date_ref: date | None = None
+    ) -> dict | None:
         produit_fao = resoudre_produit(produit)
         marche_fao = resoudre_marche(marche) if marche else None
         if not produit_fao or not marche_fao:
             return None
-        trouves = self._chercher(produit_fao, marche_fao)
+        trouves = self._chercher(produit_fao, marche_fao, date_ref=date_ref)
         return trouves[0] if trouves else None
 
-    def prix_du_jour(self, produit: str) -> list[dict]:
+    def prix_du_jour(self, produit: str, *, date_ref: date | None = None) -> list[dict]:
         produit_fao = resoudre_produit(produit)
         if not produit_fao:
             return []
         par_marche = {
-            p["marche"]: p for p in self._chercher(produit_fao, None)
+            p["marche"]: p for p in self._chercher(produit_fao, None, date_ref=date_ref)
         }
         return [par_marche[m] for m in ORDRE_MARCHES if m in par_marche]
 
@@ -237,7 +275,12 @@ class SourceFaoCsv(SourcePrix):
             with self._chemin.open("r", encoding="utf-8-sig", newline="") as f:
                 lecteur = csv.DictReader(f)
                 for row in lecteur:
-                    self._lignes.append({k: (row.get(k) or "").strip() for k in (lecteur.fieldnames or [])})
+                    self._lignes.append(
+                        {
+                            k: (row.get(k) or "").strip()
+                            for k in (lecteur.fieldnames or [])
+                        }
+                    )
         except OSError as exc:
             logger.warning("CSV FAO illisible (%s) : %s", self._chemin, exc)
             self._lignes = []
@@ -281,7 +324,11 @@ class SourceFaoCsv(SourcePrix):
 
     def _dernier_ok(self, produit_fao: str, marche_fao: str) -> dict[str, Any] | None:
         toutes = self._lignes_mvp_detail()
-        couple = [r for r in toutes if r["produit"] == produit_fao and r["marche"] == marche_fao]
+        couple = [
+            r
+            for r in toutes
+            if r["produit"] == produit_fao and r["marche"] == marche_fao
+        ]
         if not couple:
             return None
         couple.sort(key=lambda r: r["date"])
@@ -318,7 +365,9 @@ class SourceFaoCsv(SourcePrix):
 
         return retenu
 
-    def dernier_prix(self, produit: str, marche: str) -> dict | None:
+    def dernier_prix(
+        self, produit: str, marche: str, *, date_ref: date | None = None
+    ) -> dict | None:
         produit_fao = resoudre_produit(produit)
         marche_fao = resoudre_marche(marche) if marche else None
         if not produit_fao or not marche_fao:
@@ -326,9 +375,11 @@ class SourceFaoCsv(SourcePrix):
         retenu = self._dernier_ok(produit_fao, marche_fao)
         if retenu is None:
             return None
+        if not _frais(retenu["date"], ref=date_ref):
+            return None
         return _formater_prix(retenu)
 
-    def prix_du_jour(self, produit: str) -> list[dict]:
+    def prix_du_jour(self, produit: str, *, date_ref: date | None = None) -> list[dict]:
         produit_fao = resoudre_produit(produit)
         if not produit_fao:
             return []
@@ -336,7 +387,7 @@ class SourceFaoCsv(SourcePrix):
         for marche in ORDRE_MARCHES:
             if marche not in MARCHES_MVP:
                 continue
-            prix = self.dernier_prix(produit_fao, marche)
+            prix = self.dernier_prix(produit_fao, marche, date_ref=date_ref)
             if prix is not None:
                 resultats.append(prix)
         return resultats
@@ -351,4 +402,6 @@ def get_source_prix() -> SourcePrix:
         return SourceFaoCsv(settings.prix_fao_csv)
     if choix in {"base", "db", "sql"}:
         return SourceBase()
-    raise ValueError(f"SOURCE_PRIX inconnu : {settings.source_prix!r} (attendu : fao | base)")
+    raise ValueError(
+        f"SOURCE_PRIX inconnu : {settings.source_prix!r} (attendu : fao | base)"
+    )

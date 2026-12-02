@@ -2,6 +2,7 @@
 
 Responsable : Guillaume.
 """
+
 import logging
 import os
 import tempfile
@@ -15,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from app.config import get_settings
 from app.dialogue.adaptateurs.sim import tour_vers_json
+from app.dialogue.langues import localiser
 from app.dialogue.moteur import Evenement, Moteur, Services, Session
 from app.dialogue.question_voix import PREFIXE_TEXTE
 from app.dialogue.services_prix import services_reels
@@ -28,8 +30,14 @@ router = APIRouter()
 RAPPEL_DANS_S = 5
 DUREE_VIE_S = 30 * 60
 TAILLE_MAX = 3 * 1024 * 1024
-EXTENSIONS = {"audio/webm": ".webm", "audio/ogg": ".ogg", "audio/wav": ".wav",
-              "audio/x-wav": ".wav", "audio/mpeg": ".mp3", "audio/mp4": ".m4a"}
+EXTENSIONS = {
+    "audio/webm": ".webm",
+    "audio/ogg": ".ogg",
+    "audio/wav": ".wav",
+    "audio/x-wav": ".wav",
+    "audio/mpeg": ".mp3",
+    "audio/mp4": ".m4a",
+}
 
 # appel_id -> (session du moteur, dernière activité). En mémoire : démo seulement.
 _APPELS: dict[str, tuple[Session, float]] = {}
@@ -52,8 +60,11 @@ def suivre_question(services: Services) -> Services:
     if origine is None:
         return services
 
-    def question(valeur: str) -> dict:
-        res = origine(valeur)
+    def question(valeur: str, langue: str = "fr") -> dict:
+        try:
+            res = origine(valeur, langue=langue)
+        except TypeError:
+            res = origine(valeur)
         _SUIVI.resultat = res
         return res
 
@@ -64,8 +75,21 @@ def suivre_question(services: Services) -> Services:
 @lru_cache
 def get_moteur() -> Moteur:
     s = get_settings()
-    return Moteur(suivre_question(services_reels()), voix_active=s.question_voix_active,
-                  delai_voix=int(getattr(s, "audio_max_s", 8)))
+    return Moteur(
+        suivre_question(services_reels()),
+        voix_active=s.question_voix_active,
+        delai_voix=int(getattr(s, "audio_max_s", 8)),
+        pause_phrases_ms=int(getattr(s, "pause_phrases_ms", 300)),
+        pause_menu_ms=int(getattr(s, "pause_menu_ms", 1000)),
+        langues=tuple(s.liste_langues),
+        langue_defaut=s.langue_defaut,
+    )
+
+
+def _json_localise(sess: Session, tour) -> dict:
+    donnees = tour_vers_json(localiser(tour, sess.langue))
+    donnees["langue"] = sess.langue
+    return donnees
 
 
 def _bip_autorise(numero: str) -> bool:
@@ -97,12 +121,24 @@ def _extension(fichier: UploadFile) -> str:
     return ext if ext in EXTENSIONS.values() else ".webm"
 
 
-def _transcrire(donnees: bytes, ext: str) -> tuple[str, str | None]:
+def _transcrire(donnees: bytes, ext: str, langue: str = "fr") -> tuple[str, str | None]:
     chemin = None
     try:
         with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as f:
             f.write(donnees)
             chemin = f.name
+        if langue == "fon":
+            from app.ia.fon.transcription_fon import transcrire_fon
+
+            texte = transcrire_fon(chemin)
+            log.info("voix fon : %s car.", len(texte))
+            return texte, None
+        if langue == "yo":
+            from app.ia.yo.transcription_yo import transcrire_yo
+
+            texte = transcrire_yo(chemin)
+            log.info("voix yo : %s car.", len(texte))
+            return texte, None
         r = transcrire_detail(chemin)
         log.info("voix : %s en %s ms", r.get("moteur"), r.get("ms"))
         return r["texte"], None
@@ -128,14 +164,16 @@ def post_bip(body: BipIn) -> dict:
 
 @router.post("/appels/{appel_id}/decroche")
 def post_decroche(appel_id: str) -> dict:
-    tour = get_moteur().traiter(_session(appel_id), Evenement(type="DECROCHE"))
-    return tour_vers_json(tour)
+    sess = _session(appel_id)
+    tour = get_moteur().traiter(sess, Evenement(type="DECROCHE"))
+    return _json_localise(sess, tour)
 
 
 @router.post("/appels/{appel_id}/touche")
 def post_touche(appel_id: str, body: ToucheIn) -> dict:
+    sess = _session(appel_id)
     ev = Evenement(type="TOUCHE", valeur=body.touche)
-    return tour_vers_json(get_moteur().traiter(_session(appel_id), ev))
+    return _json_localise(sess, get_moteur().traiter(sess, ev))
 
 
 @router.post("/appels/{appel_id}/voix")
@@ -146,7 +184,8 @@ def post_voix(appel_id: str, fichier: UploadFile = File(...)) -> dict:
         raise HTTPException(413, "Enregistrement trop volumineux.")
     texte, erreur = "", None
     if sess.etat == "QUESTION_VOIX":
-        texte, erreur = _transcrire(donnees, _extension(fichier))
+        # Fon : ASR finanfa, pas Whisper français.
+        texte, erreur = _transcrire(donnees, _extension(fichier), langue=sess.langue)
     # Le texte est déjà transcrit : préfixe « texte: » pour que question_voix ne
     # cherche pas à le retranscrire comme un fichier audio.
     valeur = f"{PREFIXE_TEXTE}{texte}" if texte.strip() else ""
@@ -154,12 +193,14 @@ def post_voix(appel_id: str, fichier: UploadFile = File(...)) -> dict:
     tour = get_moteur().traiter(sess, Evenement(type="VOIX", valeur=valeur))
     compris = getattr(_SUIVI, "resultat", None)
     _SUIVI.resultat = None
-    reponse = {**tour_vers_json(tour), "transcription": texte, "intention": None}
+    reponse = {**_json_localise(sess, tour), "transcription": texte, "intention": None}
     if isinstance(compris, dict) and not compris.get("erreur"):
         reponse["intention"] = compris.get("intention")
         reponse["compris"] = {k: compris.get(k) for k in CHAMPS_COMPRIS}
     # Visible dans le terminal d'uvicorn : ce qui a été entendu et compris.
-    log.warning("voix : « %s » → compris %s → %s", texte, reponse.get("compris"), tour.etat)
+    log.warning(
+        "voix : « %s » → compris %s → %s", texte, reponse.get("compris"), tour.etat
+    )
     if erreur:
         reponse["erreur"] = erreur
     return reponse

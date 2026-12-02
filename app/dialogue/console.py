@@ -10,6 +10,7 @@ from __future__ import annotations
 import threading
 
 from app.config import get_settings
+from app.dialogue.langues import localiser
 from app.dialogue.moteur import Evenement, Moteur
 from app.dialogue.question_voix import PREFIXE_TEXTE
 from app.dialogue.services_prix import services_reels
@@ -26,9 +27,11 @@ def main() -> None:
         services_reels(),
         voix_active=settings.question_voix_active,
         delai_voix=int(settings.audio_max_s),
+        langues=tuple(settings.liste_langues),
+        langue_defaut=settings.langue_defaut,
     )
     sess = moteur.nouvelle_session("console")
-    tour = moteur.traiter(sess, Evenement(type="DECROCHE"))
+    tour = localiser(moteur.traiter(sess, Evenement(type="DECROCHE")), sess.langue)
     while True:
         for p in tour.phrases:
             print(f"  [{p.id}] {p.texte}")
@@ -53,7 +56,7 @@ def main() -> None:
                 Evenement(type="TOUCHE", valeur=c) for c in saisie.replace(" ", "")
             ]
         for ev in evenements:
-            tour = moteur.traiter(sess, ev)
+            tour = localiser(moteur.traiter(sess, ev), sess.langue)
             if tour.fin:
                 break
 

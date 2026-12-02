@@ -50,15 +50,17 @@ def lire_csv(path: Path) -> list[dict[str, str]]:
         missing = required - set(reader.fieldnames or [])
         if missing:
             raise ValueError("Colonnes CSV absentes : " + ", ".join(sorted(missing)))
-        return [{key: (value or "").strip() for key, value in row.items()} for row in reader]
+        return [
+            {key: (value or "").strip() for key, value in row.items()} for row in reader
+        ]
 
 
-def _indexer_referentiel(session: Session, model: type[Produit] | type[Marche]) -> dict[str, Any]:
+def _indexer_referentiel(
+    session: Session, model: type[Produit] | type[Marche]
+) -> dict[str, Any]:
     objets = session.scalars(select(model)).all()
     return {
-        normaliser(obj.nom_fpma): obj
-        for obj in objets
-        if obj.nom_fpma and obj.actif
+        normaliser(obj.nom_fpma): obj for obj in objets if obj.nom_fpma and obj.actif
     }
 
 
@@ -194,8 +196,14 @@ def main() -> None:
 
     for cle, valeur in resume.items():
         logger.info("%s : %s", cle, valeur)
-    if resume["produit_inconnu"] or resume["marche_inconnu"] or resume["donnee_invalide"]:
-        logger.warning("Certaines lignes n'ont pas été importées ; voir les référentiels et le CSV.")
+    if (
+        resume["produit_inconnu"]
+        or resume["marche_inconnu"]
+        or resume["donnee_invalide"]
+    ):
+        logger.warning(
+            "Certaines lignes n'ont pas été importées ; voir les référentiels et le CSV."
+        )
 
 
 if __name__ == "__main__":

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from pathlib import Path
 from typing import Any
-import time
 from unittest.mock import patch
 
 import pytest
@@ -16,6 +16,7 @@ from app.config import get_settings
 from data.scripts.maj_fao import (
     COLONNES,
     filtrer_series_mvp,
+    get_json,
     lancer_maj_fao,
     lire_csv,
 )
@@ -49,7 +50,8 @@ def _prix(uuid: str, points: list[tuple[str, float]]) -> dict[str, Any]:
     return {
         "uuid": uuid,
         "datapoints": [
-            {"price_value": prix, "date": date, "periodicity": "daily"} for date, prix in points
+            {"price_value": prix, "date": date, "periodicity": "daily"}
+            for date, prix in points
         ],
     }
 
@@ -71,7 +73,9 @@ class _FakeHTTPResponse:
 def _fake_urlopen_factory(routes: dict[str, Any]):
     """Mappe une URL (préfixe ou exacte) vers un payload JSON."""
 
-    def fake_urlopen(requete: Any, timeout: float = 60) -> _FakeHTTPResponse:
+    def fake_urlopen(
+        requete: Any, timeout: float = 60, context: Any = None, **_kw: Any
+    ) -> _FakeHTTPResponse:
         url = requete.full_url if hasattr(requete, "full_url") else str(requete)
         for cle, payload in routes.items():
             if cle in url:
@@ -92,7 +96,9 @@ def test_filtre_mvp_exclut_zinvi_et_abomey_instad() -> None:
         _serie("2", commodity="Maïs Blanc", market="Houndjro (Abomey)"),
         _serie("3", commodity="Maïs Blanc", market="Azogotchébou (Covè)"),
         _serie("4", commodity="Maïs Blanc", market="Zinvié", admin_unit="Atlantique"),
-        _serie("5", commodity="Maize", market="Abomey", admin_unit="Zou department (1)"),
+        _serie(
+            "5", commodity="Maize", market="Abomey", admin_unit="Zou department (1)"
+        ),
     ]
     retenues = filtrer_series_mvp(series)
     marches = {s["market_name"] for s in retenues}
@@ -110,7 +116,10 @@ def test_premier_lancement_ecrit_points(csv_tmp: Path) -> None:
     }
 
     with (
-        patch("data.scripts.maj_fao.urllib.request.urlopen", side_effect=_fake_urlopen_factory(routes)),
+        patch(
+            "data.scripts.maj_fao.urllib.request.urlopen",
+            side_effect=_fake_urlopen_factory(routes),
+        ),
         patch("data.scripts.maj_fao.time.sleep"),
     ):
         resume = lancer_maj_fao(chemin_csv=csv_tmp, tout_benin=False)
@@ -134,7 +143,10 @@ def test_second_lancement_memes_points_zero_nouveau(csv_tmp: Path) -> None:
     }
 
     with (
-        patch("data.scripts.maj_fao.urllib.request.urlopen", side_effect=_fake_urlopen_factory(routes)),
+        patch(
+            "data.scripts.maj_fao.urllib.request.urlopen",
+            side_effect=_fake_urlopen_factory(routes),
+        ),
         patch("data.scripts.maj_fao.time.sleep"),
     ):
         r1 = lancer_maj_fao(chemin_csv=csv_tmp)
@@ -189,7 +201,10 @@ def test_echec_reseau_conserve_csv(csv_tmp: Path) -> None:
     }
 
     with (
-        patch("data.scripts.maj_fao.urllib.request.urlopen", side_effect=_fake_urlopen_factory(routes)),
+        patch(
+            "data.scripts.maj_fao.urllib.request.urlopen",
+            side_effect=_fake_urlopen_factory(routes),
+        ),
         patch("data.scripts.maj_fao.time.sleep"),
     ):
         lancer_maj_fao(chemin_csv=csv_tmp)
@@ -213,9 +228,10 @@ def test_echec_reseau_conserve_csv(csv_tmp: Path) -> None:
 
 def test_maj_fao_au_demarrage_false_n_appelle_pas() -> None:
     os.environ["MAJ_FAO_AU_DEMARRAGE"] = "false"
+    os.environ["MAJ_FAO_INTERVALLE_H"] = "0"
     get_settings.cache_clear()
 
-    with patch("app.main.lancer_maj_fao") as mock_maj:
+    with patch("app.services.etat_maj_fao.lancer_maj_fao") as mock_maj:
         from app.main import app
 
         with TestClient(app) as client:
@@ -226,14 +242,18 @@ def test_maj_fao_au_demarrage_false_n_appelle_pas() -> None:
 
     # Remettre la consigne globale des tests.
     os.environ["MAJ_FAO_AU_DEMARRAGE"] = "false"
+    os.environ["MAJ_FAO_INTERVALLE_H"] = "0"
     get_settings.cache_clear()
 
 
 def test_maj_fao_au_demarrage_true_appelle_en_fond() -> None:
     os.environ["MAJ_FAO_AU_DEMARRAGE"] = "true"
+    os.environ["MAJ_FAO_INTERVALLE_H"] = "0"
     get_settings.cache_clear()
 
-    with patch("app.main.lancer_maj_fao", return_value={"succes": True}) as mock_maj:
+    with patch(
+        "app.services.etat_maj_fao.lancer_maj_fao", return_value={"succes": True}
+    ) as mock_maj:
         from app.main import app
 
         with TestClient(app) as client:
@@ -245,6 +265,7 @@ def test_maj_fao_au_demarrage_true_appelle_en_fond() -> None:
         assert mock_maj.called
 
     os.environ["MAJ_FAO_AU_DEMARRAGE"] = "false"
+    os.environ["MAJ_FAO_INTERVALLE_H"] = "0"
     get_settings.cache_clear()
 
 
@@ -263,10 +284,21 @@ def test_ignorer_point_sans_prix(csv_tmp: Path) -> None:
     routes = {"FpmaSerieDomestic/": series, "FpmaSeriePrice/": prix}
 
     with (
-        patch("data.scripts.maj_fao.urllib.request.urlopen", side_effect=_fake_urlopen_factory(routes)),
+        patch(
+            "data.scripts.maj_fao.urllib.request.urlopen",
+            side_effect=_fake_urlopen_factory(routes),
+        ),
         patch("data.scripts.maj_fao.time.sleep"),
     ):
         resume = lancer_maj_fao(chemin_csv=csv_tmp)
 
     assert resume["nouveaux"] == 1
     assert lire_csv(csv_tmp)[0]["date"] == "2026-11-03"
+
+
+def test_get_json_refuse_un_schema_non_http() -> None:
+    """Bandit B310 : get_json n'ouvre que des URL http(s), jamais file://."""
+    with patch("data.scripts.maj_fao.urllib.request.urlopen") as ouvrir:
+        with pytest.raises(ValueError):
+            get_json("file:///etc/passwd")
+    ouvrir.assert_not_called()

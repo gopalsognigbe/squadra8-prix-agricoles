@@ -109,10 +109,14 @@ def test_empreinte_depend_de_la_vitesse(tts):
 
 
 def test_ajouter_audio_complete_les_phrases_calculees(tts):
-    tour = Tour(etat="X", attente="touche", phrases=[
-        Phrase(id="R01", texte="fixe", audio="/audio/R01.wav"),
-        Phrase(id="DYN", texte="calculée"),
-    ])
+    tour = Tour(
+        etat="X",
+        attente="touche",
+        phrases=[
+            Phrase(id="R01", texte="fixe", audio="/audio/R01.wav"),
+            Phrase(id="DYN", texte="calculée"),
+        ],
+    )
     habille = ajouter_audio(tour, tts)
     assert habille.phrases[0].audio == "/audio/R01.wav"
     assert habille.phrases[1].audio.startswith("/audio/DYN-")

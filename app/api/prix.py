@@ -11,8 +11,8 @@ from __future__ import annotations
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field, model_validator
 
-from app.services.calculs import comparer_offre_marches, juger_offre
 from app.services import prix_service
+from app.services.calculs import comparer_offre_marches, juger_offre
 from app.services.source_prix import ORDRE_MARCHES, resoudre_produit
 
 router = APIRouter()
@@ -120,9 +120,16 @@ def post_offre(body: OffreIn) -> dict:
     jugement = juger_offre(offre_kg, float(ref["prix_kg"]))
     # Même offre comparée aux 3 marchés (marché de référence en premier) ;
     # un marché sans prix récent a reference_kg = None (jamais inventé).
-    dispo = [p for p in prix_service.prix_du_jour(produit_fao) if p["marche"] != ref["marche"]]
+    dispo = [
+        p
+        for p in prix_service.prix_du_jour(produit_fao)
+        if p["marche"] != ref["marche"]
+    ]
     marches = comparer_offre_marches(
-        offre_kg, [ref, *dispo], ORDRE_MARCHES, marche_dit=ref["marche"],
+        offre_kg,
+        [ref, *dispo],
+        ORDRE_MARCHES,
+        marche_dit=ref["marche"],
     )
     return {
         "disponible": True,

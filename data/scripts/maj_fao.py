@@ -14,10 +14,13 @@ import csv
 import json
 import logging
 import re
+import ssl
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +31,8 @@ if str(RACINE) not in sys.path:
 
 API_BENIN = "https://fpma.review.fao.org/giews/v4/ben/price_module/api/v1"
 API_GLOBAL = "https://fpma.fao.org/giews/v4/global/price_module/api/v1"
+# Seuls ces schémas sont ouverts par get_json (bandit B310 : pas de file://).
+SCHEMAS_AUTORISES = frozenset({"https", "http"})
 
 USER_AGENT = "Squadra8-prix-agricoles/1.0 (recherche; FAO FPMA public API)"
 CSV_DEFAUT = RACINE / "data" / "raw" / "prix_fao.csv"
@@ -86,7 +91,9 @@ def _configurer_journal() -> None:
 def normaliser_departement(admin_unit: str | None) -> str:
     """Retire un suffixe éventuel « department (1) » (API mondiale)."""
     texte = (admin_unit or "").strip()
-    return re.sub(r"\s*department\s*\(\s*1\s*\)\s*$", "", texte, flags=re.IGNORECASE).strip()
+    return re.sub(
+        r"\s*department\s*\(\s*1\s*\)\s*$", "", texte, flags=re.IGNORECASE
+    ).strip()
 
 
 def mapper_type_prix(price_type: str | None) -> str:
@@ -119,8 +126,22 @@ def choisir_periodicite(serie: dict[str, Any]) -> str | None:
     return natives[0] if natives else None
 
 
+@lru_cache
+def _contexte_ssl() -> ssl.SSLContext:
+    """CA système, ou paquet certifi (souvent nécessaire sur le Python.org macOS)."""
+    try:
+        import certifi
+
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:  # noqa: BLE001 — repli sur les racines du système
+        return ssl.create_default_context()
+
+
 def get_json(url: str, *, tentatives: int = MAX_TENTATIVES) -> Any:
     """GET JSON avec retries exponentiels. Lève en dernier recours."""
+    schema = urllib.parse.urlsplit(url).scheme.lower()
+    if schema not in SCHEMAS_AUTORISES:
+        raise ValueError(f"Schéma d'URL refusé ({schema or 'aucun'}) : {url}")
     dernier: Exception | None = None
     for essai in range(tentatives):
         try:
@@ -128,14 +149,24 @@ def get_json(url: str, *, tentatives: int = MAX_TENTATIVES) -> Any:
                 url,
                 headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
             )
-            with urllib.request.urlopen(requete, timeout=60) as reponse:
+            # Schéma vérifié plus haut (http/https seulement) : pas de file:// ni autre.
+            with urllib.request.urlopen(  # nosec B310
+                requete, timeout=60, context=_contexte_ssl()
+            ) as reponse:
                 return json.loads(reponse.read().decode("utf-8"))
-        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, json.JSONDecodeError) as exc:
+        except (
+            urllib.error.URLError,
+            urllib.error.HTTPError,
+            TimeoutError,
+            json.JSONDecodeError,
+        ) as exc:
             dernier = exc
             if essai + 1 >= tentatives:
                 break
             attente = min(2**essai, 30)
-            logger.warning("Échec GET %s (%s) — nouvel essai dans %ss", url, exc, attente)
+            logger.warning(
+                "Échec GET %s (%s) — nouvel essai dans %ss", url, exc, attente
+            )
             time.sleep(attente)
     assert dernier is not None
     raise dernier
@@ -276,7 +307,10 @@ def _fusionner(
         if cle not in index:
             index[cle] = ligne
             ajoutes += 1
-    fusion = sorted(index.values(), key=lambda r: (r.get("date") or "", r.get("source_serie_id") or ""))
+    fusion = sorted(
+        index.values(),
+        key=lambda r: (r.get("date") or "", r.get("source_serie_id") or ""),
+    )
     return fusion, ajoutes
 
 
@@ -417,7 +451,9 @@ def lancer_maj_fao(
 
 def _main(argv: list[str] | None = None) -> int:
     _configurer_journal()
-    parser = argparse.ArgumentParser(description="Mise à jour incrémentale des prix FAO (FPMA).")
+    parser = argparse.ArgumentParser(
+        description="Mise à jour incrémentale des prix FAO (FPMA)."
+    )
     parser.add_argument(
         "--tout-benin",
         action="store_true",
@@ -433,7 +469,9 @@ def _main(argv: list[str] | None = None) -> int:
 
     import os
 
-    tout = bool(args.tout_benin) or os.environ.get("MAJ_FAO_TOUT_BENIN", "").lower() in {
+    tout = bool(args.tout_benin) or os.environ.get(
+        "MAJ_FAO_TOUT_BENIN", ""
+    ).lower() in {
         "1",
         "true",
         "oui",
