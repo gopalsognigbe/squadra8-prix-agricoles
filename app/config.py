@@ -87,6 +87,11 @@ class Settings(BaseSettings):
     # ou "speech" (reconnaissance vocale de Twilio, SpeechResult).
     twilio_voix_mode: str = "record"
 
+    # Démo iPhone /telephone : relais signé (pas de vrai compte Twilio).
+    demo_telephone: bool = False
+    # Code à 4 chiffres optionnel demandé par la page avant d'appeler.
+    demo_telephone_code: str = ""
+
     # Langues du menu d'accueil (ordre = touches 1..n). Codes : fr, fon, yo.
     langues_actives: str = "fr,fon,yo"
     langue_defaut: str = "fr"

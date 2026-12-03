@@ -1,0 +1,16 @@
+{
+  "name": "Prix agricoles du Zou",
+  "short_name": "Prix Zou",
+  "start_url": "/telephone/",
+  "display": "standalone",
+  "background_color": "#0c1210",
+  "theme_color": "#0c1210",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/telephone/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

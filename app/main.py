@@ -15,7 +15,7 @@ from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import admin, ia, prix, sim, twilio
+from app.api import admin, ia, prix, sim, telephone, twilio
 from app.config import get_settings
 from app.services.etat_maj_fao import executer_maj_fao
 from app.voix.piper_tts import PiperTTS
@@ -130,6 +130,8 @@ app.include_router(prix.router, prefix="/api", tags=["prix"])
 app.include_router(ia.router, prefix="/api/ia", tags=["ia"])
 app.include_router(admin.router, prefix="/api/admin", tags=["admin"])
 app.include_router(twilio.router, prefix="/twilio", tags=["twilio"])
+# Page /telephone : les routes répondent 404 tant que DEMO_TELEPHONE n'est pas vrai.
+app.include_router(telephone.router, prefix="/telephone", tags=["telephone"])
 
 
 @app.get("/", include_in_schema=False)

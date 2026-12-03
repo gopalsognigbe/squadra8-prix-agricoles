@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Prix Zou" />
+  <meta name="theme-color" content="#0c1210" />
+  <link rel="manifest" href="/telephone/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/telephone/apple-touch-icon.png" />
+  <title>Prix Zou — téléphone</title>
+  <link rel="stylesheet" href="/telephone/telephone.css" />
+</head>
+<body>
+  <div class="bandeau-code" id="bandeau-code">
+    <label for="code-demo" class="libelle">Code</label>
+    <input id="code-demo" type="password" inputmode="numeric" maxlength="8" autocomplete="one-time-code" aria-label="Code de démo" />
+  </div>
+  <div class="etat" id="etat" role="status">Prêt</div>
+  <div class="chrono" id="chrono" aria-live="polite"></div>
+  <div class="alerte" id="alerte" role="alert"></div>
+  <div class="ecran-numero">
+    <div class="libelle" id="libelle-numero">Numéro (optionnel)</div>
+    <div class="valeur" id="affichage">Service prix agricoles</div>
+    <p class="aide-numero" id="aide-numero">Pas besoin d’un vrai numéro : appuie sur Appeler pour démarrer.</p>
+  </div>
+  <div class="pavé" id="pave" aria-label="Pavé numérique">
+    <button type="button" class="touche" data-k="1" aria-label="1">1</button>
+    <button type="button" class="touche" data-k="2" aria-label="2">2<small>ABC</small></button>
+    <button type="button" class="touche" data-k="3" aria-label="3">3<small>DEF</small></button>
+    <button type="button" class="touche" data-k="4" aria-label="4">4<small>GHI</small></button>
+    <button type="button" class="touche" data-k="5" aria-label="5">5<small>JKL</small></button>
+    <button type="button" class="touche" data-k="6" aria-label="6">6<small>MNO</small></button>
+    <button type="button" class="touche" data-k="7" aria-label="7">7<small>PQRS</small></button>
+    <button type="button" class="touche" data-k="8" aria-label="8">8<small>TUV</small></button>
+    <button type="button" class="touche" data-k="9" aria-label="9">9<small>WXYZ</small></button>
+    <button type="button" class="touche" data-k="*" aria-label="étoile">*</button>
+    <button type="button" class="touche" data-k="0" aria-label="0">0</button>
+    <button type="button" class="touche" data-k="#" aria-label="dièse">#</button>
+  </div>
+  <div class="barre-effacer">
+    <button type="button" class="btn-effacer" id="effacer" aria-label="Effacer le dernier chiffre">⌫ Effacer</button>
+  </div>
+  <div class="actions">
+    <div class="action-wrap">
+      <button type="button" class="btn-appel" id="appeler" aria-label="Appeler">✆</button>
+      <span class="action-libelle">Appeler</span>
+    </div>
+    <div class="action-wrap">
+      <button type="button" class="btn-raccrocher" id="raccrocher" aria-label="Raccrocher">✆</button>
+      <span class="action-libelle">Raccrocher</span>
+    </div>
+  </div>
+  <div class="outils">
+    <button type="button" class="btn-tech" id="btn-tech" aria-label="Mode technique">🛠 Mode technique</button>
+  </div>
+
+  <div class="voile" id="voile" hidden></div>
+  <aside class="panneau" id="panneau" aria-hidden="true">
+    <div class="panneau-entete">
+      <h2>Mode technique</h2>
+      <button type="button" id="fermer-tech" aria-label="Fermer">✕</button>
+    </div>
+    <p class="panneau-intro">Comme Twilio : l'appel arrive, le serveur répond en TwiML, mes touches repartent en Digits.</p>
+    <div class="journal" id="journal"></div>
+  </aside>
+
+  <script src="/telephone/twiml.js"></script>
+  <script src="/telephone/telephone.js"></script>
+</body>
+</html>
